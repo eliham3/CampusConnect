@@ -1,0 +1,31 @@
+#Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Environnements virtuels
+.venv/
+venv/
+env/
+
+# Django
+*.log
+db.sqlite3
+media/
+staticfiles/
+
+# Variables sensibles
+.env
+.env.*
+
+# VS Code
+.vscode/
+
+# Tests
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Système
+.DS_Store
+Thumbs.db
