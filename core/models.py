@@ -1,0 +1,222 @@
+from django.db import models
+from django.db.models import Q
+
+from accounts.models import Etudiant, Administrateur
+from projects.models import Projet
+from messaging.models import Message, Conversation
+
+
+class FavoriEtudiant(models.Model):
+    id_favori_etudiant = models.BigAutoField(primary_key=True)
+    date_ajout = models.DateTimeField()
+
+    id_etudiant_auteur = models.ForeignKey(
+        Etudiant,
+        on_delete=models.PROTECT,
+        db_column="id_etudiant_auteur",
+        related_name="favoris_ajoutes"
+    )
+
+    id_etudiant_cible = models.ForeignKey(
+        Etudiant,
+        on_delete=models.PROTECT,
+        db_column="id_etudiant_cible",
+        related_name="favoris_recus"
+    )
+
+    class Meta:
+        db_table = "favori_etudiant"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["id_etudiant_auteur", "id_etudiant_cible"],
+                name="unique_favori_etudiant"
+            ),
+            models.CheckConstraint(
+                condition=~Q(
+                    id_etudiant_auteur=models.F("id_etudiant_cible")
+                ),
+                name="favori_etudiant_auteur_different_cible"
+            )
+        ]
+        verbose_name = "Favori étudiant"
+        verbose_name_plural = "Favoris étudiants"
+
+    def __str__(self):
+        return f"{self.id_etudiant_auteur} → {self.id_etudiant_cible}"
+
+
+class FavoriProjet(models.Model):
+    id_favori_projet = models.BigAutoField(primary_key=True)
+    date_ajout = models.DateTimeField()
+
+    id_etudiant = models.ForeignKey(
+        Etudiant,
+        on_delete=models.PROTECT,
+        db_column="id_etudiant"
+    )
+
+    id_projet = models.ForeignKey(
+        Projet,
+        on_delete=models.PROTECT,
+        db_column="id_projet"
+    )
+
+    class Meta:
+        db_table = "favori_projet"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["id_etudiant", "id_projet"],
+                name="unique_favori_projet"
+            )
+        ]
+        verbose_name = "Favori projet"
+        verbose_name_plural = "Favoris projets"
+
+    def __str__(self):
+        return f"{self.id_etudiant} - {self.id_projet}"
+
+
+class Notification(models.Model):
+    id_notification = models.BigAutoField(primary_key=True)
+    type_notification = models.CharField(max_length=30)
+    contenu = models.TextField()
+    date_creation = models.DateTimeField()
+    date_lecture = models.DateTimeField(null=True, blank=True)
+
+    id_etudiant = models.ForeignKey(
+        Etudiant,
+        on_delete=models.PROTECT,
+        db_column="id_etudiant"
+    )
+
+    class Meta:
+        db_table = "notification"
+        verbose_name = "Notification"
+        verbose_name_plural = "Notifications"
+
+    def __str__(self):
+        return f"Notification {self.id_notification}"
+
+
+class Signalement(models.Model):
+    id_signalement = models.BigAutoField(primary_key=True)
+    motif = models.CharField(max_length=100)
+    description = models.TextField()
+    date_signalement = models.DateTimeField()
+    statut_traitement = models.CharField(max_length=20)
+    date_traitement = models.DateTimeField(null=True, blank=True)
+
+    id_etudiant_auteur = models.ForeignKey(
+        Etudiant,
+        on_delete=models.PROTECT,
+        db_column="id_etudiant_auteur",
+        related_name="signalements_effectues"
+    )
+
+    id_admin = models.ForeignKey(
+        Administrateur,
+        on_delete=models.PROTECT,
+        db_column="id_admin",
+        null=True,
+        blank=True
+    )
+
+    id_etudiant_cible = models.ForeignKey(
+        Etudiant,
+        on_delete=models.PROTECT,
+        db_column="id_etudiant_cible",
+        null=True,
+        blank=True,
+        related_name="signalements_recus"
+    )
+
+    id_message_cible = models.ForeignKey(
+        Message,
+        on_delete=models.PROTECT,
+        db_column="id_message_cible",
+        null=True,
+        blank=True
+    )
+
+    id_conversation_cible = models.ForeignKey(
+        Conversation,
+        on_delete=models.PROTECT,
+        db_column="id_conversation_cible",
+        null=True,
+        blank=True
+    )
+
+    id_projet_cible = models.ForeignKey(
+        Projet,
+        on_delete=models.PROTECT,
+        db_column="id_projet_cible",
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        db_table = "signalement"
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(
+                        id_etudiant_cible__isnull=False,
+                        id_message_cible__isnull=True,
+                        id_conversation_cible__isnull=True,
+                        id_projet_cible__isnull=True
+                    )
+                    | Q(
+                        id_etudiant_cible__isnull=True,
+                        id_message_cible__isnull=False,
+                        id_conversation_cible__isnull=True,
+                        id_projet_cible__isnull=True
+                    )
+                    | Q(
+                        id_etudiant_cible__isnull=True,
+                        id_message_cible__isnull=True,
+                        id_conversation_cible__isnull=False,
+                        id_projet_cible__isnull=True
+                    )
+                    | Q(
+                        id_etudiant_cible__isnull=True,
+                        id_message_cible__isnull=True,
+                        id_conversation_cible__isnull=True,
+                        id_projet_cible__isnull=False
+                    )
+                ),
+                name="signalement_exactement_une_cible"
+            )
+        ]
+        verbose_name = "Signalement"
+        verbose_name_plural = "Signalements"
+
+    def __str__(self):
+        return f"Signalement {self.id_signalement}"
+
+
+class DecisionModeration(models.Model):
+    id_decision = models.BigAutoField(primary_key=True)
+    type_decision = models.CharField(max_length=30)
+    motif_decision = models.TextField()
+    date_decision = models.DateTimeField()
+    date_fin = models.DateTimeField(null=True, blank=True)
+
+    id_signalement = models.ForeignKey(
+        Signalement,
+        on_delete=models.PROTECT,
+        db_column="id_signalement"
+    )
+
+    id_admin = models.ForeignKey(
+        Administrateur,
+        on_delete=models.PROTECT,
+        db_column="id_admin"
+    )
+
+    class Meta:
+        db_table = "decision_moderation"
+        verbose_name = "Décision de modération"
+        verbose_name_plural = "Décisions de modération"
+
+    def __str__(self):
+        return f"Décision {self.id_decision}"
