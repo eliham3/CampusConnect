@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Candidatures | CampusConnect{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <h1>Candidatures reçues</h1>
+
+    <h2>{{ projet.titre }}</h2>
+
+    <p>
+        Voici les étudiants qui souhaitent rejoindre votre projet.
+    </p>
+
+    {% if candidatures %}
+
+    {% for candidature in candidatures %}
+
+    <article class="carte-candidature">
+
+        <h3>
+            {{ candidature.id_etudiant.prenom }}
+            {{ candidature.id_etudiant.nom }}
+        </h3>
+
+        <p>
+            <strong>Matricule :</strong>
+            {{ candidature.id_etudiant.matricule }}
+        </p>
+
+        <p>
+            <strong>Date de candidature :</strong>
+            {{ candidature.date_candidature|date:"d/m/Y à H:i" }}
+        </p>
+
+        <p>
+            <strong>Statut :</strong>
+            {{ candidature.get_statut_candidature_display }}
+        </p>
+
+        <h4>Motivation</h4>
+
+        <p>{{ candidature.motivation|linebreaks }}</p>
+
+        {% if candidature.statut_candidature == "EN_ATTENTE" %}
+
+        <form method="POST" action="{% url 'traiter_candidature' candidature.id_candidature 'accepter' %}">
+            {% csrf_token %}
+            <button type="submit">Accepter</button>
+        </form>
+
+        <form method="POST" action="{% url 'traiter_candidature' candidature.id_candidature 'refuser' %}">
+            {% csrf_token %}
+            <button type="submit">Refuser</button>
+        </form>
+
+        {% endif %}
+    </article>
+
+    <hr>
+
+    {% endfor %}
+
+    {% else %}
+
+    <p>Aucune candidature reçue pour ce projet.</p>
+
+    {% endif %}
+
+    <a href="{% url 'detail_projet' projet.id_projet %}">
+        Retour au projet
+    </a>
+
+</div>
+{% endblock %}

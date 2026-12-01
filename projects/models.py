@@ -41,30 +41,22 @@ class Projet(models.Model):
     taille_equipe_max = models.SmallIntegerField()
     modalite = models.CharField(max_length=20, choices=MODALITES)
     date_publication = models.DateTimeField()
-    date_modification = models.DateTimeField(
-        null=True,
-        blank=True
-    )
+    date_modification = models.DateTimeField(null=True, blank=True)
     statut = models.CharField(max_length=20, choices=STATUTS)
 
     id_etudiant = models.ForeignKey(
-        Etudiant,
-        on_delete=models.PROTECT,
-        db_column="id_etudiant"
+        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
     )
 
     id_equipe = models.OneToOneField(
-        Equipe,
-        on_delete=models.PROTECT,
-        db_column="id_equipe"
+        Equipe, on_delete=models.PROTECT, db_column="id_equipe"
     )
 
     class Meta:
         db_table = "projet"
         constraints = [
             models.CheckConstraint(
-                condition=Q(taille_equipe_max__gte=1),
-                name="projet_taille_equipe_min_1"
+                condition=Q(taille_equipe_max__gte=1), name="projet_taille_equipe_min_1"
             )
         ]
         verbose_name = "Projet"
@@ -86,21 +78,14 @@ class Candidature(models.Model):
     date_candidature = models.DateTimeField()
     date_decision = models.DateTimeField(null=True, blank=True)
     motivation = models.TextField()
-    statut_candidature = models.CharField(
-        max_length=20,
-        choices=STATUTS
-    )
+    statut_candidature = models.CharField(max_length=20, choices=STATUTS)
 
     id_projet = models.ForeignKey(
-        Projet,
-        on_delete=models.PROTECT,
-        db_column="id_projet"
+        Projet, on_delete=models.PROTECT, db_column="id_projet"
     )
 
     id_etudiant = models.ForeignKey(
-        Etudiant,
-        on_delete=models.PROTECT,
-        db_column="id_etudiant"
+        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
     )
 
     class Meta:
@@ -108,7 +93,7 @@ class Candidature(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["id_projet", "id_etudiant"],
-                name="unique_candidature_projet_etudiant"
+                name="unique_candidature_projet_etudiant",
             )
         ]
         verbose_name = "Candidature"
@@ -119,31 +104,33 @@ class Candidature(models.Model):
 
 
 class Participer(models.Model):
+    pk = models.CompositePrimaryKey("id_etudiant", "id_equipe")
 
     id_etudiant = models.ForeignKey(
-        Etudiant,
-        on_delete=models.PROTECT,
-        db_column="id_etudiant"
+        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
     )
 
     id_equipe = models.ForeignKey(
-        Equipe,
-        on_delete=models.PROTECT,
-        db_column="id_equipe"
+        Equipe, on_delete=models.PROTECT, db_column="id_equipe"
     )
 
+    ROLES = [
+        ("RESPONSABLE", "Responsable"),
+        ("MEMBRE", "Membre"),
+    ]
+
+    STATUTS = [
+        ("ACTIF", "Actif"),
+        ("RETIRE", "Retiré"),
+        ("QUITTE", "A quitté l'équipe"),
+    ]
+
     date_adhesion = models.DateTimeField()
-    role_membre = models.CharField(max_length=20)
-    statut_participation = models.CharField(max_length=20)
+    role_membre = models.CharField(max_length=20, choices=ROLES)
+    statut_participation = models.CharField(max_length=20, choices=STATUTS)
 
     class Meta:
         db_table = "participer"
-        constraints = [
-            models.UniqueConstraint(
-                fields=["id_etudiant", "id_equipe"],
-                name="unique_participation_etudiant_equipe"
-            )
-        ]
         verbose_name = "Participation"
         verbose_name_plural = "Participations"
 
@@ -151,28 +138,64 @@ class Participer(models.Model):
         return f"{self.id_etudiant} - {self.id_equipe}"
 
 
+class TransfertResponsabilite(models.Model):
+    STATUTS = [
+        ("EN_ATTENTE", "En attente"),
+        ("ACCEPTE", "Accepté"),
+        ("REFUSE", "Refusé"),
+    ]
+
+    id_transfert = models.BigAutoField(primary_key=True)
+
+    id_equipe = models.ForeignKey(
+        Equipe,
+        on_delete=models.PROTECT,
+        db_column="id_equipe",
+    )
+
+    responsable_actuel = models.ForeignKey(
+        Etudiant,
+        on_delete=models.PROTECT,
+        related_name="transferts_proposes",
+        db_column="responsable_actuel",
+    )
+
+    successeur = models.ForeignKey(
+        Etudiant,
+        on_delete=models.PROTECT,
+        related_name="transferts_recus",
+        db_column="successeur",
+    )
+
+    statut = models.CharField(
+        max_length=20,
+        choices=STATUTS,
+        default="EN_ATTENTE",
+    )
+
+    date_demande = models.DateTimeField()
+    date_decision = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = "transfert_responsabilite"
+
+    def __str__(self):
+        return f"Transfert {self.id_transfert} - {self.id_equipe}"
+
+
 class RechercherProjetCompetence(models.Model):
+    pk = models.CompositePrimaryKey("id_projet", "id_competence")
 
     id_projet = models.ForeignKey(
-        Projet,
-        on_delete=models.PROTECT,
-        db_column="id_projet"
+        Projet, on_delete=models.PROTECT, db_column="id_projet"
     )
 
     id_competence = models.ForeignKey(
-        Competence,
-        on_delete=models.PROTECT,
-        db_column="id_competence"
+        Competence, on_delete=models.PROTECT, db_column="id_competence"
     )
 
     class Meta:
         db_table = "rechercher_projet_competence"
-        constraints = [
-            models.UniqueConstraint(
-                fields=["id_projet", "id_competence"],
-                name="unique_projet_competence"
-            )
-        ]
         verbose_name = "Compétence recherchée pour un projet"
         verbose_name_plural = "Compétences recherchées pour les projets"
 

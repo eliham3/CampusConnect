@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Modifier une compétence | CampusConnect{% endblock %}
+
+{% block content %}
+
+<h1>Modifier mon niveau de maîtrise</h1>
+
+<p>
+    Compétence :
+    <strong>{{ maitrise.id_competence.libelle }}</strong>
+</p>
+
+<form method="POST">
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <button type="submit">Enregistrer les modifications</button>
+</form>
+
+<a href="{% url 'mes_competences' %}">
+    Retour à mes compétences
+</a>
+
+{% endblock %}

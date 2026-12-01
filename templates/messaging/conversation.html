@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>
+        {% if conversation.type_conversation == "PRIVEE" %}
+        Conversation privée
+        {% else %}
+        Discussion d'équipe
+        {% endif %}
+    </h1>
+
+    <p>
+        <a href="{% url 'messaging:signaler_conversation' conversation.id_conversation %}">
+            Signaler cette conversation
+        </a>
+    </p>
+
+    <div class="messages-list">
+
+        {% for message in messages_conversation %}
+
+        <div
+            class="message-card {% if message.id_etudiant.id_utilisateur == request.user %}message-envoye{% else %}message-recu{% endif %}">
+
+            <p>
+                <strong>{{ message.id_etudiant }}</strong>
+            </p>
+
+            <p>{{ message.contenu }}</p>
+
+            <small>
+                {{ message.date_envoi|date:"d/m/Y à H:i" }}
+            </small>
+
+            {% if message.id_etudiant.id_utilisateur != request.user %}
+            <p>
+                <a href="{% url 'messaging:signaler_message' message.id_message %}">
+                    Signaler ce message
+                </a>
+            </p>
+            {% endif %}
+
+        </div>
+
+        {% empty %}
+
+        <p>Aucun message dans cette conversation pour le moment.</p>
+
+        {% endfor %}
+
+    </div>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {{ form.contenu }}
+
+        <button type="submit">
+            Envoyer
+        </button>
+    </form>
+
+</div>
+
+{% endblock %}

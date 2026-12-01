@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}{{ projet.titre }} | CampusConnect{% endblock %}
+
+{% block content %}
+
+<div class="detail-projet">
+
+    <h1>{{ projet.titre }}</h1>
+
+    {% if request.user.is_authenticated and request.user.type_compte == "ETUDIANT" %}
+    {% if request.user.etudiant != projet.id_etudiant %}
+    <p>
+        <a href="{% url 'signaler_projet' projet.id_projet %}">
+            Signaler ce projet
+        </a>
+    </p>
+    {% endif %}
+    {% endif %}
+
+    {% if est_responsable %}
+    <p>
+        <a href="{% url 'liste_candidatures' projet.id_projet %}">
+            Voir les candidatures reçues
+        </a>
+    </p>
+    {% endif %}
+
+    {% if peut_candidater %}
+    <p>
+        <a href="{% url 'candidater_projet' projet.id_projet %}">
+            Candidater à ce projet
+        </a>
+    </p>
+    {% elif deja_candidat %}
+    <p>Vous avez déjà envoyé une candidature pour ce projet.</p>
+    {% endif %}
+
+    <p>
+        <strong>Catégorie :</strong>
+        {{ projet.categorie }}
+    </p>
+
+    <p>
+        <strong>Créateur :</strong>
+        {{ projet.id_etudiant.prenom }} {{ projet.id_etudiant.nom }}
+    </p>
+
+    <p>
+        <strong>Publié le :</strong>
+        {{ projet.date_publication|date:"d/m/Y" }}
+    </p>
+
+    <hr>
+
+    <h2>Description</h2>
+    <p>{{ projet.description|linebreaks }}</p>
+
+    <h2>Objectifs</h2>
+    <p>{{ projet.objectifs|linebreaks }}</p>
+
+    {% if user.is_authenticated and user.type_compte == "ETUDIANT" %}
+    {% if est_favori %}
+    <p>Ce projet est déjà dans tes favoris.</p>
+    {% else %}
+    <form method="POST" action="{% url 'ajouter_favori_projet' projet.id_projet %}">
+        {% csrf_token %}
+        <button type="submit">Ajouter aux favoris</button>
+    </form>
+    {% endif %}
+    {% endif %}
+
+    <h2>Informations sur l'équipe</h2>
+
+    <p>
+        <strong>Membres :</strong>
+        {{ participations|length }} / {{ projet.taille_equipe_max }}
+    </p>
+
+    <h3>Membres de l'équipe</h3>
+
+    {% for participation in participations %}
+    <p>
+        {{ participation.id_etudiant.prenom }}
+        {{ participation.id_etudiant.nom }}
+
+        {% if participation.role_membre == "RESPONSABLE" %}
+        — Responsable
+        {% else %}
+        — Membre
+        {% endif %}
+    </p>
+
+    {% if est_responsable and participation.role_membre != "RESPONSABLE" %}
+    <form method="POST" action="{% url 'retirer_membre' projet.id_projet participation.id_etudiant.id_etudiant %}">
+        {% csrf_token %}
+        <button type="submit">Retirer ce membre</button>
+    </form>
+    {% endif %}
+
+    {% if user.is_authenticated and user == participation.id_etudiant.id_utilisateur and participation.role_membre != "RESPONSABLE" %}
+    <form method="POST" action="{% url 'quitter_projet' projet.id_projet %}">
+        {% csrf_token %}
+        <button type="submit">Quitter le projet</button>
+    </form>
+    {% endif %}
+
+    {% empty %}
+    <p>Aucun membre dans cette équipe.</p>
+    {% endfor %}
+
+    {% if transferts_recus %}
+    <h3>Demandes de transfert de responsabilité</h3>
+
+    {% for transfert in transferts_recus %}
+    <div>
+        <p>
+            <strong>
+                {{ transfert.responsable_actuel.prenom }}
+                {{ transfert.responsable_actuel.nom }}
+            </strong>
+            souhaite vous confier la responsabilité de cette équipe.
+        </p>
+
+        <form method="POST" action="{% url 'traiter_transfert' transfert.id_transfert 'accepter' %}">
+            {% csrf_token %}
+            <button type="submit">Accepter</button>
+        </form>
+
+        <form method="POST" action="{% url 'traiter_transfert' transfert.id_transfert 'refuser' %}">
+            {% csrf_token %}
+            <button type="submit">Refuser</button>
+        </form>
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    {% if est_responsable %}
+    {% if form_transfert.fields.successeur.queryset.exists %}
+    <h3>Transférer la responsabilité</h3>
+
+    <p>
+        Vous pouvez proposer à un membre actif de devenir
+        le nouveau responsable du projet.
+    </p>
+
+    <form method="POST" action="{% url 'demander_transfert' projet.id_projet %}">
+        {% csrf_token %}
+        {{ form_transfert.as_p }}
+
+        <button type="submit">
+            Proposer le transfert
+        </button>
+    </form>
+    {% endif %}
+    {% endif %}
+
+    <hr>
+
+    <h2>Compétences recherchées</h2>
+
+    <ul>
+        {% for element in projet.rechercherprojetcompetence_set.all %}
+        <li>{{ element.id_competence.libelle }}</li>
+        {% empty %}
+        <li>Aucune compétence précisée.</li>
+        {% endfor %}
+    </ul>
+
+    <hr>
+
+    <h2>Conditions de collaboration</h2>
+
+    <p>
+        <strong>Modalité :</strong>
+        {{ projet.get_modalite_display }}
+    </p>
+
+    <p>
+        <strong>Statut :</strong>
+        {{ projet.get_statut_display }}
+    </p>
+
+    {% if est_responsable %}
+    <h3>Modifier le statut du projet</h3>
+
+    <form method="POST" action="{% url 'changer_statut_projet' projet.id_projet %}">
+        {% csrf_token %}
+        {{ form_statut.as_p }}
+
+        <button type="submit">Modifier le statut</button>
+    </form>
+    {% endif %}
+
+    <a href="{% url 'liste_projets' %}">
+        Retour aux projets
+    </a>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Rechercher un accompagnateur</h1>
+
+<form method="GET">
+    {{ form.as_p }}
+
+    <button type="submit">Rechercher</button>
+    <a href="{% url 'mentoring:liste_accompagnateurs' %}">
+        Réinitialiser
+    </a>
+</form>
+
+{% if profils %}
+<div>
+    {% for profil in profils %}
+    <article>
+        <h2>
+            {{ profil.id_etudiant.prenom }}
+            {{ profil.id_etudiant.nom }}
+        </h2>
+
+        <p>
+            <strong>Type :</strong>
+            {{ profil.get_type_accompagnement_display }}
+        </p>
+
+        <p>
+            <strong>Programme :</strong>
+            {{ profil.id_etudiant.id_programme }}
+        </p>
+
+        <p>
+            <strong>Niveau :</strong>
+            {{ profil.id_etudiant.id_niveau }}
+        </p>
+
+        <p>
+            <strong>Présentation :</strong>
+            {{ profil.presentation|default:"Aucune présentation renseignée." }}
+        </p>
+
+        <p>
+            <strong>Capacité maximale :</strong>
+            {{ profil.capacite_max }} étudiant(s)
+        </p>
+
+        <a href="{% url 'mentoring:envoyer_demande_accompagnement' profil.id_profil_accompagnement %}">
+            Demander un accompagnement
+        </a>
+    </article>
+
+    <hr>
+    {% endfor %}
+</div>
+{% else %}
+<p>Aucun accompagnateur n'est disponible pour le moment.</p>
+{% endif %}
+{% endblock %}

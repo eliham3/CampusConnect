@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container">
+    <h1>Mes conversations</h1>
+
+    {% if conversations %}
+    <div class="conversations-list">
+
+        {% for conversation in conversations %}
+        <div class="conversation-card">
+
+            <h3>
+                {% if conversation.type_conversation == "PRIVEE" %}
+                Conversation privée
+                {% else %}
+                Discussion d'équipe
+                {% endif %}
+            </h3>
+
+            <p>
+                Créée le :
+                {{ conversation.date_creation|date:"d/m/Y à H:i" }}
+            </p>
+
+            <a href="{% url 'messaging:ouvrir_conversation' conversation.id_conversation %}">
+                Ouvrir la conversation
+            </a>
+
+        </div>
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+    <p>Tu n'as aucune conversation pour le moment.</p>
+    {% endif %}
+</div>
+
+{% endblock %}

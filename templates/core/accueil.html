@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CampusConnect</title>
+</head>
+
+<body>
+
+    <header>
+        <h1>CampusConnect</h1>
+        <p>Connecter les étudiants, partager les compétences et réaliser des projets.</p>
+    </header>
+
+    <main>
+        {% if user.is_authenticated %}
+        <h2>Bienvenue sur CampusConnect !</h2>
+        <p>Vous êtes connecté avec l'adresse : {{ user.email }}</p>
+
+        <form method="POST" action="{% url 'deconnexion_etudiant' %}">
+            {% csrf_token %}
+            <button type="submit">Se déconnecter</button>
+        </form>
+        {% else %}
+        <h2>Bienvenue !</h2>
+        <p>Rejoignez la communauté CampusConnect.</p>
+
+        <a href="{% url 'connexion_etudiant' %}">Se connecter</a>
+        <a href="{% url 'inscription_etudiant' %}">Créer un compte</a>
+        {% endif %}
+    </main>
+
+</body>
+
+</html>

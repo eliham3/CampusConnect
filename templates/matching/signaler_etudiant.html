@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+
+    <h1>Signaler un étudiant</h1>
+
+    <p>
+        Vous souhaitez signaler le profil de
+        <strong>{{ etudiant }}</strong>.
+    </p>
+
+    <p>
+        Expliquez à l'administration la raison de votre signalement.
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        <div>
+            <label for="motif">Motif du signalement</label>
+            <input type="text" id="motif" name="motif" maxlength="100" required>
+        </div>
+
+        <div>
+            <label for="description">Description</label>
+            <textarea id="description" name="description" rows="5" required></textarea>
+        </div>
+
+        <button type="submit">
+            Envoyer le signalement
+        </button>
+    </form>
+
+    <a href="{% url 'profil_etudiant' etudiant.id_etudiant %}">
+        Retour au profil
+    </a>
+
+</div>
+{% endblock %}

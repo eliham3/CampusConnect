@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Mon profil d'accompagnement</h1>
+
+<div>
+    <p>
+        <strong>Type d'accompagnement :</strong>
+        {{ profil.get_type_accompagnement_display }}
+    </p>
+
+    <p>
+        <strong>Présentation :</strong>
+        {{ profil.presentation|default:"Aucune présentation renseignée." }}
+    </p>
+
+    <p>
+        <strong>Nombre maximal d'étudiants :</strong>
+        {{ profil.capacite_max }}
+    </p>
+
+    <p>
+        <strong>Statut :</strong>
+        {{ profil.get_statut_profil_display }}
+    </p>
+
+    <form method="POST" action="{% url 'mentoring:changer_statut_profil' %}">
+        {% csrf_token %}
+
+        {% if profil.statut_profil == "ACTIF" %}
+        <button type="submit">Mettre mon profil en pause</button>
+        {% else %}
+        <button type="submit">Réactiver mon profil</button>
+        {% endif %}
+    </form>
+</div>
+
+<h2>Mes accompagnements en cours</h2>
+
+{% if accompagnements %}
+{% for accompagnement in accompagnements %}
+<div>
+    <h3>Accompagnement #{{ accompagnement.id_accompagnement }}</h3>
+
+    {% if accompagnement.id_demande_accompagnement.id_etudiant == profil.id_etudiant %}
+    <p>
+        <strong>Accompagnateur :</strong>
+        {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.id_etudiant }}
+    </p>
+    {% else %}
+    <p>
+        <strong>Étudiant accompagné :</strong>
+        {{ accompagnement.id_demande_accompagnement.id_etudiant }}
+    </p>
+    {% endif %}
+
+    <p>
+        <strong>Modalité :</strong>
+        {{ accompagnement.get_modalite_display }}
+    </p>
+
+    <p>
+        <strong>Date de création :</strong>
+        {{ accompagnement.date_creation|date:"d/m/Y" }}
+    </p>
+
+    {% if accompagnement.conversation %}
+    <p>
+        <a href="{% url 'messaging:ouvrir_conversation' accompagnement.conversation.id_conversation %}">
+            Accéder à la conversation privée
+        </a>
+    </p>
+    {% endif %}
+
+    <p>
+        <a href="{% url 'mentoring:mes_demandes_accompagnement' %}">
+            Consulter mes demandes d'accompagnement
+        </a>
+    </p>
+
+
+    <form method="POST" action="{% url 'mentoring:terminer_accompagnement' accompagnement.id_accompagnement %}">
+        {% csrf_token %}
+        <button type="submit">
+            Clôturer cet accompagnement
+        </button>
+    </form>
+
+    <form method="POST" action="{% url 'mentoring:annuler_accompagnement' accompagnement.id_accompagnement %}"
+        onsubmit="return confirm('Es-tu sûr de vouloir annuler cet accompagnement ?');">
+        {% csrf_token %}
+        <button type="submit">
+            Annuler cet accompagnement
+        </button>
+    </form>
+
+</div>
+<hr>
+{% endfor %}
+{% else %}
+<p>Tu n'as aucun accompagnement en cours.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Profil étudiant</h1>
+
+<section>
+    <h2>Informations générales</h2>
+
+    <p>Nom : {{ etudiant.nom }}</p>
+    <p>Prénom : {{ etudiant.prenom }}</p>
+</section>
+
+<form method="POST" action="{% url 'ajouter_favori_etudiant' etudiant.id_etudiant %}">
+    {% csrf_token %}
+    <button type="submit">Ajouter aux favoris</button>
+</form>
+
+<p>
+    <a href="{% url 'signaler_etudiant' etudiant.id_etudiant %}">
+        Signaler ce profil
+    </a>
+</p>
+
+<section>
+    <h2>Informations académiques</h2>
+
+    <p>Programme : {{ etudiant.id_programme.libelle_programme }}</p>
+    <p>Niveau : {{ etudiant.id_niveau.libelle_niveau }}</p>
+</section>
+
+<section>
+    <h2>Compétences maîtrisées</h2>
+
+    {% if competences %}
+    <ul>
+        {% for maitrise in competences %}
+        <li>
+            {{ maitrise.id_competence.libelle }}
+            — {{ maitrise.get_niveau_maitrise_display }}
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>Cet étudiant n'a pas encore renseigné ses compétences.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}Mes compétences | CampusConnect{% endblock %}
+
+{% block content %}
+
+<h1>Mes compétences</h1>
+
+<section>
+    <h2>Ajouter une compétence à mon profil</h2>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Ajouter la compétence
+        </button>
+    </form>
+</section>
+
+
+<section>
+    <h2>Une compétence manque au catalogue ?</h2>
+
+    <p>
+        Vous souhaitez ajouter une compétence qui n'est pas encore
+        disponible sur CampusConnect ?
+    </p>
+
+    <a href="{% url 'proposer_competence' %}">
+        Proposer une nouvelle compétence
+    </a>
+</section>
+
+
+
+<section>
+    <h2>Compétences maîtrisées</h2>
+
+    {% if competences %}
+    <ul>
+        {% for maitrise in competences %}
+        <li>
+            <strong>{{ maitrise.id_competence.libelle }}</strong>
+            — {{ maitrise.get_niveau_maitrise_display }}
+
+            <a href="{% url 'modifier_competence' maitrise.id_competence_id %}">
+                Modifier
+            </a>
+
+            <form method="POST" action="{% url 'supprimer_competence' maitrise.id_competence_id %}"
+                style="display: inline;"
+                onsubmit="return confirm('Voulez-vous vraiment retirer cette compétence de votre profil ?');">
+
+                {% csrf_token %}
+
+                <button type="submit">Supprimer</button>
+            </form>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>Vous n'avez pas encore ajouté de compétence.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

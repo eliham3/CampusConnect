@@ -1,0 +1,321 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Bienvenue sur ton tableau de bord, {{ etudiant.prenom }} !</h1>
+
+<section>
+    <h2>Mon profil</h2>
+
+    <p>Nom : {{ etudiant.nom }}</p>
+    <p>Prénom : {{ etudiant.prenom }}</p>
+    <p>Matricule : {{ etudiant.matricule }}</p>
+    <p>Programme : {{ etudiant.id_programme.libelle_programme }}</p>
+    <p>Niveau : {{ etudiant.id_niveau.libelle_niveau }}</p>
+</section>
+<section>
+    <h2>Accès rapides</h2>
+
+    <ul>
+        <li>
+            <a href="{% url 'mon_profil' %}">Mon profil</a>
+        </li>
+        <li>
+            <a href="{% url 'mes_competences' %}">Mes compétences</a>
+        </li>
+        <li>
+            <a href="{% url 'liste_projets' %}">Parcourir les projets</a>
+        </li>
+        <li>
+            <a href="{% url 'creer_projet' %}">Créer un projet</a>
+        </li>
+        <li>
+            <a href="{% url 'mentoring:liste_accompagnateurs' %}">
+                Trouver un accompagnateur
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'mentoring:mes_demandes_accompagnement' %}">
+                Mes demandes d'accompagnement
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'messaging:mes_conversations' %}">
+                Mes conversations
+            </a>
+        </li>
+        <li>
+            <a href="{% url 'mes_notifications' %}">
+                Mes notifications
+            </a>
+        </li>
+    </ul>
+</section>
+<section>
+    <h2>Étudiants recommandés</h2>
+
+    {% if recommandations %}
+        {% for recommandation in recommandations %}
+            <article>
+                <h3>
+                    <a href="{% url 'profil_etudiant' recommandation.etudiant.id_etudiant %}">
+                        {{ recommandation.etudiant.prenom }}
+                        {{ recommandation.etudiant.nom }}
+                    </a>
+                </h3>
+
+                <p>
+                    Programme :
+                    {{ recommandation.etudiant.id_programme.libelle_programme }}
+                </p>
+
+                <p>
+                    Niveau :
+                    {{ recommandation.etudiant.id_niveau.libelle_niveau }}
+                </p>
+
+                <p>
+                    Score de correspondance :
+                    {{ recommandation.score }} / 100
+                </p>
+            </article>
+        {% endfor %}
+    {% else %}
+        <p>Aucun étudiant recommandé pour le moment.</p>
+    {% endif %}
+</section>
+
+<section>
+    <h2>Projets recommandés</h2>
+
+    {% if recommandations_projets %}
+        {% for recommandation in recommandations_projets %}
+            <article>
+                <h3>
+                    <a href="{% url 'detail_projet' recommandation.projet.id_projet %}">
+                        {{ recommandation.projet.titre }}
+                    </a>
+                </h3>
+
+                <p>
+                    Créé par :
+                    {{ recommandation.projet.id_etudiant.prenom }}
+                    {{ recommandation.projet.id_etudiant.nom }}
+                </p>
+
+                <p>
+                    Catégorie :
+                    {{ recommandation.projet.categorie }}
+                </p>
+
+                <p>
+                    Modalité :
+                    {{ recommandation.projet.get_modalite_display }}
+                </p>
+
+                <p>
+                    Correspondance des compétences :
+                    {{ recommandation.score }} %
+                </p>
+
+                <a href="{% url 'detail_projet' recommandation.projet.id_projet %}">
+                    Voir le projet
+                </a>
+            </article>
+        {% endfor %}
+    {% else %}
+        <p>Aucun projet recommandé pour le moment.</p>
+    {% endif %}
+</section>
+
+<section>
+    <h2>Mes projets créés</h2>
+
+    {% if projets_crees %}
+    {% for projet in projets_crees %}
+    <article>
+        <h3>{{ projet.titre }}</h3>
+        <p>{{ projet.description }}</p>
+        <p>Statut : {{ projet.get_statut_display }}</p>
+
+        <a href="{% url 'detail_projet' projet.id_projet %}">
+            Voir le projet
+        </a>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p>Tu n'as pas encore créé de projet.</p>
+    {% endif %}
+</section>
+
+<section>
+    <h2>Les projets auxquels je participe</h2>
+
+    {% if projets_rejoints %}
+    {% for participation in projets_rejoints %}
+    <article>
+        <h3>{{ participation.id_equipe.projet.titre }}</h3>
+
+        <p>
+            Statut :
+            {{ participation.id_equipe.projet.get_statut_display }}
+        </p>
+
+        <a href="{% url 'detail_projet' participation.id_equipe.projet.id_projet %}">
+            Voir le projet
+        </a>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p>Tu ne participes encore à aucun projet.</p>
+    {% endif %}
+</section>
+
+<section>
+    <h2>Mes candidatures</h2>
+
+    {% if mes_candidatures %}
+    {% for candidature in mes_candidatures %}
+    <article>
+        <h3>{{ candidature.id_projet.titre }}</h3>
+
+        <p>
+            Date :
+            {{ candidature.date_candidature|date:"d/m/Y" }}
+        </p>
+
+        <p>
+            Statut :
+            {{ candidature.get_statut_candidature_display }}
+        </p>
+
+        <a href="{% url 'detail_projet' candidature.id_projet.id_projet %}">
+            Voir le projet
+        </a>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p>Tu n'as envoyé aucune candidature pour le moment.</p>
+    {% endif %}
+</section>
+<section>
+    <h2>Mes accompagnements</h2>
+
+    {% if mes_accompagnements %}
+    {% for accompagnement in mes_accompagnements %}
+    <article>
+        <h3>
+            {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.id_etudiant.prenom }}
+            {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.id_etudiant.nom }}
+        </h3>
+
+        <p>
+            Type :
+            {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.get_type_accompagnement_display }}
+        </p>
+
+        <p>
+            Modalité :
+            {{ accompagnement.get_modalite_display }}
+        </p>
+
+        <p>
+            Statut :
+            {{ accompagnement.get_statut_accompagnement_display }}
+        </p>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p>Tu ne suis aucun accompagnement pour le moment.</p>
+    {% endif %}
+</section>
+<section>
+    <h2>Les accompagnements que je propose</h2>
+
+    {% if accompagnements_proposes %}
+    {% for accompagnement in accompagnements_proposes %}
+    <article>
+        <h3>
+            {{ accompagnement.id_demande_accompagnement.id_etudiant.prenom }}
+            {{ accompagnement.id_demande_accompagnement.id_etudiant.nom }}
+        </h3>
+
+        <p>
+            Objectifs :
+            {{ accompagnement.id_demande_accompagnement.objectifs }}
+        </p>
+
+        <p>
+            Type :
+            {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.get_type_accompagnement_display }}
+        </p>
+
+        <p>
+            Modalité :
+            {{ accompagnement.get_modalite_display }}
+        </p>
+
+        <p>
+            Statut :
+            {{ accompagnement.get_statut_accompagnement_display }}
+        </p>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p>Tu ne proposes aucun accompagnement pour le moment.</p>
+    {% endif %}
+</section>
+<section>
+    <h2>Notifications récentes</h2>
+
+    {% if notifications_recentes %}
+    {% for notification in notifications_recentes %}
+    <article>
+        <p>{{ notification.contenu }}</p>
+
+        <p>
+            {{ notification.date_creation|date:"d/m/Y à H:i" }}
+        </p>
+
+        {% if notification.date_lecture %}
+        <p>Déjà lue</p>
+        {% else %}
+        <p>Non lue</p>
+        {% endif %}
+    </article>
+    {% endfor %}
+
+    <a href="{% url 'mes_notifications' %}">
+        Voir toutes mes notifications
+    </a>
+    {% else %}
+    <p>Tu n'as aucune notification pour le moment.</p>
+    {% endif %}
+</section>
+<section>
+    <h2>Messages récents</h2>
+
+    {% if messages_recents %}
+    {% for message in messages_recents %}
+    <article>
+        <p>
+            **{{ message.id_etudiant.prenom }}
+            {{ message.id_etudiant.nom }}**
+        </p>
+
+        <p>{{ message.contenu|truncatechars:100 }}</p>
+
+        <p>
+            {{ message.date_envoi|date:"d/m/Y à H:i" }}
+        </p>
+
+        <a href="{% url 'messaging:ouvrir_conversation' message.id_conversation.id_conversation %}">
+            Ouvrir la conversation
+        </a>
+    </article>
+    {% endfor %}
+    {% else %}
+    <p>Aucun message récent.</p>
+    {% endif %}
+</section>
+{% endblock %}

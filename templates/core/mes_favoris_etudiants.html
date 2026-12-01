@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Mes étudiants favoris</h1>
+
+{% if favoris %}
+{% for favori in favoris %}
+<article>
+    <h2>
+        {{ favori.id_etudiant_cible.prenom }}
+        {{ favori.id_etudiant_cible.nom }}
+    </h2>
+
+    <p>
+        Programme :
+        {{ favori.id_etudiant_cible.id_programme.libelle_programme }}
+    </p>
+
+    <p>
+        Niveau :
+        {{ favori.id_etudiant_cible.id_niveau.libelle_niveau }}
+    </p>
+
+    <p>Ajouté le : {{ favori.date_ajout|date:"d/m/Y" }}</p>
+
+    <a href="{% url 'profil_etudiant' favori.id_etudiant_cible.id_etudiant %}">
+        Consulter le profil
+    </a>
+
+    <form method="POST" action="{% url 'retirer_favori_etudiant' favori.id_etudiant_cible.id_etudiant %}">
+        {% csrf_token %}
+        <button type="submit">Retirer des favoris</button>
+    </form>
+</article>
+{% endfor %}
+{% else %}
+<p>Tu n'as encore ajouté aucun étudiant à tes favoris.</p>
+{% endif %}
+
+{% endblock %}

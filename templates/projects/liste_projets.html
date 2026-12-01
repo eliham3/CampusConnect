@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Projets collaboratifs | CampusConnect{% endblock %}
+
+{% block content %}
+
+<h2>Projets collaboratifs</h2>
+
+<p>Découvrez les projets proposés par les étudiants et trouvez ceux auxquels vous souhaitez participer.</p>
+
+{% if user.is_authenticated and user.type_compte == "ETUDIANT" %}
+<p>
+    <a href="{% url 'creer_projet' %}">
+        + Créer un projet
+    </a>
+</p>
+{% endif %}
+
+{% if projets %}
+
+<div class="liste-projets">
+
+    {% for projet in projets %}
+
+    <article class="carte-projet">
+
+        <h3>{{ projet.titre }}</h3>
+
+        <p>
+            <strong>Créateur :</strong>
+            {{ projet.id_etudiant.prenom }} {{ projet.id_etudiant.nom }}
+        </p>
+
+        <p>
+            <strong>Membres :</strong>
+            {{ projet.nombre_membres }} / {{ projet.taille_equipe_max }}
+        </p>
+
+        <p>
+            <strong>Compétences recherchées :</strong>
+            {% for element in projet.rechercherprojetcompetence_set.all %}
+            {{ element.id_competence.libelle }}{% if not forloop.last %}, {% endif %}
+            {% empty %}
+            Aucune compétence précisée.
+            {% endfor %}
+        </p>
+
+        <p><strong>Catégorie :</strong> {{ projet.categorie }}</p>
+
+        <p>{{ projet.description|truncatewords:30 }}</p>
+
+        <p>
+            <strong>Modalité :</strong>
+            {{ projet.get_modalite_display }}
+        </p>
+
+        <p>
+            <strong>Statut :</strong>
+            {{ projet.get_statut_display }}
+        </p>
+
+        <p>
+            <strong>Publié le :</strong>
+            {{ projet.date_publication|date:"d/m/Y" }}
+        </p>
+
+        <a href="{% url 'detail_projet' projet.id_projet %}">
+            Voir le projet
+        </a>
+
+    </article>
+
+    <hr>
+
+    {% endfor %}
+
+</div>
+
+{% else %}
+
+<p>Aucun projet n'est disponible pour le moment.</p>
+
+{% endif %}
+
+{% endblock %}

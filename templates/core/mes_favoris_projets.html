@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Mes projets favoris</h1>
+
+{% if favoris %}
+{% for favori in favoris %}
+<div>
+    <h2>{{ favori.id_projet.titre }}</h2>
+
+    <p>Catégorie : {{ favori.id_projet.categorie }}</p>
+    <p>Statut : {{ favori.id_projet.get_statut_display }}</p>
+    <p>Ajouté le : {{ favori.date_ajout|date:"d/m/Y" }}</p>
+
+    <a href="{% url 'detail_projet' favori.id_projet.id_projet %}">
+        Voir le projet
+    </a>
+
+    <form method="POST" action="{% url 'retirer_favori_projet' favori.id_favori_projet %}">
+        {% csrf_token %}
+        <button type="submit">Retirer des favoris</button>
+    </form>
+</div>
+<hr>
+{% endfor %}
+{% else %}
+<p>Tu n'as encore ajouté aucun projet à tes favoris.</p>
+{% endif %}
+
+{% endblock %}

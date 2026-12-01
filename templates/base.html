@@ -1,0 +1,64 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CampusConnect{% endblock %}</title>
+</head>
+
+<body>
+
+    <header>
+        <h1>CampusConnect</h1>
+
+        <nav>
+            <a href="{% url 'accueil' %}">Accueil</a>
+
+            <a href="{% url 'mon_profil' %}">Mon profil</a>
+
+            {% if user.is_authenticated and user.type_compte == "ETUDIANT" %}
+            <a href="{% url 'creer_projet' %}">Publier un projet</a>
+
+            <a href="{% url 'mes_notifications' %}">
+                Notifications
+                {% if nombre_notifications_non_lues > 0 %}
+                <span class="notification-badge">
+                    {{ nombre_notifications_non_lues }}
+                </span>
+                {% endif %}
+            </a>
+
+            <a href="{% url 'mes_favoris_etudiants' %}">
+                Mes favoris
+            </a>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main>
+
+        {% if messages %}
+        <div class="messages">
+            {% for message in messages %}
+            <div class="alert {{ message.tags }}">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}
+        {% endblock %}
+
+    </main>
+
+    <footer>
+        <p>&copy; 2026 CampusConnect - Tous droits réservés.</p>
+    </footer>
+
+</body>
+
+</html>

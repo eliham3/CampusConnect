@@ -14,14 +14,14 @@ class FavoriEtudiant(models.Model):
         Etudiant,
         on_delete=models.PROTECT,
         db_column="id_etudiant_auteur",
-        related_name="favoris_ajoutes"
+        related_name="favoris_ajoutes",
     )
 
     id_etudiant_cible = models.ForeignKey(
         Etudiant,
         on_delete=models.PROTECT,
         db_column="id_etudiant_cible",
-        related_name="favoris_recus"
+        related_name="favoris_recus",
     )
 
     class Meta:
@@ -29,14 +29,12 @@ class FavoriEtudiant(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=["id_etudiant_auteur", "id_etudiant_cible"],
-                name="unique_favori_etudiant"
+                name="unique_favori_etudiant",
             ),
             models.CheckConstraint(
-                condition=~Q(
-                    id_etudiant_auteur=models.F("id_etudiant_cible")
-                ),
-                name="favori_etudiant_auteur_different_cible"
-            )
+                condition=~Q(id_etudiant_auteur=models.F("id_etudiant_cible")),
+                name="favori_etudiant_auteur_different_cible",
+            ),
         ]
         verbose_name = "Favori étudiant"
         verbose_name_plural = "Favoris étudiants"
@@ -50,23 +48,18 @@ class FavoriProjet(models.Model):
     date_ajout = models.DateTimeField()
 
     id_etudiant = models.ForeignKey(
-        Etudiant,
-        on_delete=models.PROTECT,
-        db_column="id_etudiant"
+        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
     )
 
     id_projet = models.ForeignKey(
-        Projet,
-        on_delete=models.PROTECT,
-        db_column="id_projet"
+        Projet, on_delete=models.PROTECT, db_column="id_projet"
     )
 
     class Meta:
         db_table = "favori_projet"
         constraints = [
             models.UniqueConstraint(
-                fields=["id_etudiant", "id_projet"],
-                name="unique_favori_projet"
+                fields=["id_etudiant", "id_projet"], name="unique_favori_projet"
             )
         ]
         verbose_name = "Favori projet"
@@ -84,9 +77,7 @@ class Notification(models.Model):
     date_lecture = models.DateTimeField(null=True, blank=True)
 
     id_etudiant = models.ForeignKey(
-        Etudiant,
-        on_delete=models.PROTECT,
-        db_column="id_etudiant"
+        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
     )
 
     class Meta:
@@ -103,14 +94,24 @@ class Signalement(models.Model):
     motif = models.CharField(max_length=100)
     description = models.TextField()
     date_signalement = models.DateTimeField()
-    statut_traitement = models.CharField(max_length=20)
+    STATUT_TRAITEMENT = [
+        ("EN_ATTENTE", "En attente"),
+        ("EN_COURS", "En cours"),
+        ("TRAITE", "Traité"),
+    ]
+
+    statut_traitement = models.CharField(
+        max_length=20,
+        choices=STATUT_TRAITEMENT,
+        default="EN_ATTENTE",
+    )
     date_traitement = models.DateTimeField(null=True, blank=True)
 
     id_etudiant_auteur = models.ForeignKey(
         Etudiant,
         on_delete=models.PROTECT,
         db_column="id_etudiant_auteur",
-        related_name="signalements_effectues"
+        related_name="signalements_effectues",
     )
 
     id_admin = models.ForeignKey(
@@ -118,7 +119,7 @@ class Signalement(models.Model):
         on_delete=models.PROTECT,
         db_column="id_admin",
         null=True,
-        blank=True
+        blank=True,
     )
 
     id_etudiant_cible = models.ForeignKey(
@@ -127,7 +128,7 @@ class Signalement(models.Model):
         db_column="id_etudiant_cible",
         null=True,
         blank=True,
-        related_name="signalements_recus"
+        related_name="signalements_recus",
     )
 
     id_message_cible = models.ForeignKey(
@@ -135,7 +136,7 @@ class Signalement(models.Model):
         on_delete=models.PROTECT,
         db_column="id_message_cible",
         null=True,
-        blank=True
+        blank=True,
     )
 
     id_conversation_cible = models.ForeignKey(
@@ -143,7 +144,7 @@ class Signalement(models.Model):
         on_delete=models.PROTECT,
         db_column="id_conversation_cible",
         null=True,
-        blank=True
+        blank=True,
     )
 
     id_projet_cible = models.ForeignKey(
@@ -151,7 +152,7 @@ class Signalement(models.Model):
         on_delete=models.PROTECT,
         db_column="id_projet_cible",
         null=True,
-        blank=True
+        blank=True,
     )
 
     class Meta:
@@ -163,28 +164,28 @@ class Signalement(models.Model):
                         id_etudiant_cible__isnull=False,
                         id_message_cible__isnull=True,
                         id_conversation_cible__isnull=True,
-                        id_projet_cible__isnull=True
+                        id_projet_cible__isnull=True,
                     )
                     | Q(
                         id_etudiant_cible__isnull=True,
                         id_message_cible__isnull=False,
                         id_conversation_cible__isnull=True,
-                        id_projet_cible__isnull=True
+                        id_projet_cible__isnull=True,
                     )
                     | Q(
                         id_etudiant_cible__isnull=True,
                         id_message_cible__isnull=True,
                         id_conversation_cible__isnull=False,
-                        id_projet_cible__isnull=True
+                        id_projet_cible__isnull=True,
                     )
                     | Q(
                         id_etudiant_cible__isnull=True,
                         id_message_cible__isnull=True,
                         id_conversation_cible__isnull=True,
-                        id_projet_cible__isnull=False
+                        id_projet_cible__isnull=False,
                     )
                 ),
-                name="signalement_exactement_une_cible"
+                name="signalement_exactement_une_cible",
             )
         ]
         verbose_name = "Signalement"
@@ -202,15 +203,11 @@ class DecisionModeration(models.Model):
     date_fin = models.DateTimeField(null=True, blank=True)
 
     id_signalement = models.ForeignKey(
-        Signalement,
-        on_delete=models.PROTECT,
-        db_column="id_signalement"
+        Signalement, on_delete=models.PROTECT, db_column="id_signalement"
     )
 
     id_admin = models.ForeignKey(
-        Administrateur,
-        on_delete=models.PROTECT,
-        db_column="id_admin"
+        Administrateur, on_delete=models.PROTECT, db_column="id_admin"
     )
 
     class Meta:

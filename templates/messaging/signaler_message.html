@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Signaler un message</h1>
+
+<p>
+    <strong>Message concerné :</strong>
+    {{ message.contenu }}
+</p>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <div>
+        <label for="motif">Motif du signalement</label>
+        <input type="text" id="motif" name="motif" maxlength="100" required>
+    </div>
+
+    <div>
+        <label for="description">Description</label>
+        <textarea id="description" name="description" rows="5" required></textarea>
+    </div>
+
+    <button type="submit">Envoyer le signalement</button>
+</form>
+
+<a href="{% url 'messaging:ouvrir_conversation' message.id_conversation.id_conversation %}">
+    Retour à la conversation
+</a>
+{% endblock %}

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Mes demandes d'accompagnement</title>
+</head>
+
+<body>
+
+    <h1>Mes demandes d'accompagnement</h1>
+
+    {% if demandes %}
+    {% for demande in demandes %}
+    <div>
+        <h2>Demande #{{ demande.id_demande_accompagnement }}</h2>
+
+        <p>
+            <strong>Accompagnateur :</strong>
+            {{ demande.id_profil_accompagnement.id_etudiant }}
+        </p>
+
+        <p>
+            <strong>Type :</strong>
+            {{ demande.id_profil_accompagnement.get_type_accompagnement_display }}
+        </p>
+
+        <p>
+            <strong>Date de demande :</strong>
+            {{ demande.date_demande|date:"d/m/Y à H:i" }}
+        </p>
+
+        <p>
+            <strong>Date d'expiration :</strong>
+            {{ demande.date_expiration|date:"d/m/Y à H:i" }}
+        </p>
+
+        <p>
+            <strong>Objectifs :</strong>
+            {{ demande.objectifs }}
+        </p>
+
+        <p>
+            <strong>Statut :</strong>
+            {{ demande.get_statut_demande_display }}
+        </p>
+
+        {% if demande.statut_demande == "ANNULEE" and demande.date_expiration <= now and not demande.renouvellement_effectue %}
+            <form method="POST"
+                action="{% url 'mentoring:renouveler_demande_accompagnement' demande.id_demande_accompagnement %}">
+            {% csrf_token %}
+            <button type="submit">Renouveler ma demande</button>
+            </form>
+        {% endif %}
+    </div>
+
+    <hr>
+    {% endfor %}
+    {% else %}
+    <p>Tu n'as envoyé aucune demande d'accompagnement.</p>
+    {% endif %}
+
+</body>
+
+</html>

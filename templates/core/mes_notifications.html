@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Mes notifications | CampusConnect{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>Mes notifications</h1>
+
+    <p>Retrouve ici les dernières informations concernant ton activité sur CampusConnect.</p>
+
+    {% if notifications %}
+
+    {% for notification in notifications %}
+
+    <div class="notification-card">
+
+        <h3>{{ notification.type_notification }}</h3>
+
+        <p>{{ notification.contenu }}</p>
+
+        <small>
+            {{ notification.date_creation|date:"d/m/Y à H:i" }}
+        </small>
+
+        {% if notification.date_lecture %}
+        <p>Statut : Lue</p>
+        {% else %}
+        <p>Statut : Non lue</p>
+
+        <form method="POST" action="{% url 'marquer_notification_lue' notification.id_notification %}">
+
+            {% csrf_token %}
+
+            <button type="submit">
+                Marquer comme lue
+            </button>
+
+        </form>
+        {% endif %}
+
+    </div>
+
+    <hr>
+
+    {% endfor %}
+
+    {% else %}
+
+    <p>Tu n'as aucune notification pour le moment.</p>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Signaler un projet</h1>
+
+<p>
+    Vous souhaitez signaler le projet :
+    <strong>{{ projet.titre }}</strong>
+</p>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <div>
+        <label for="motif">Motif du signalement</label>
+        <input type="text" id="motif" name="motif" maxlength="100" required>
+    </div>
+
+    <div>
+        <label for="description">Description du problème</label>
+        <textarea id="description" name="description" rows="5" required></textarea>
+    </div>
+
+    <button type="submit">Envoyer le signalement</button>
+</form>
+
+<p>
+    <a href="{% url 'detail_projet' projet.id_projet %}">
+        Annuler et retourner au projet
+    </a>
+</p>
+{% endblock %}

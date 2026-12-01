@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Demandes d'accompagnement reçues</h1>
+
+{% if demandes %}
+
+{% for demande in demandes %}
+
+<div>
+    <h2>
+        Demande de {{ demande.id_etudiant.prenom }}
+        {{ demande.id_etudiant.nom }}
+    </h2>
+
+    <p>
+        <strong>Date de la demande :</strong>
+        {{ demande.date_demande|date:"d/m/Y à H:i" }}
+    </p>
+
+    <p>
+        <strong>Objectifs :</strong>
+        {{ demande.objectifs }}
+    </p>
+
+    <p>
+        <strong>Compétences concernées :</strong>
+    </p>
+
+    <ul>
+        {% for relation in demande.concerner_set.all %}
+        <li>{{ relation.id_competence.libelle }}</li>
+        {% empty %}
+        <li>Aucune compétence précisée.</li>
+        {% endfor %}
+    </ul>
+
+    <p>
+        <strong>Statut :</strong>
+        {{ demande.get_statut_demande_display }}
+    </p>
+
+    {% if demande.statut_demande == "EN_ATTENTE" %}
+
+    <form method="POST" action="{% url 'mentoring:traiter_demande' demande.id_demande_accompagnement %}">
+        {% csrf_token %}
+
+        <p><strong>Choisir une action :</strong></p>
+
+        <label for="modalite_{{ demande.id_demande_accompagnement }}">
+            Modalité de l'accompagnement :
+        </label>
+
+        <select name="modalite" id="modalite_{{ demande.id_demande_accompagnement }}">
+            <option value="PRESENTIEL">Présentiel</option>
+            <option value="DISTANCIEL">Distanciel</option>
+            <option value="HYBRIDE">Hybride</option>
+        </select>
+
+        <button type="submit" name="action" value="ACCEPTER">
+            Accepter
+        </button>
+
+        <button type="submit" name="action" value="REFUSER">
+            Refuser
+        </button>
+    </form>
+
+    {% endif %}
+
+    <p>
+        <strong>Date d'expiration :</strong>
+        {{ demande.date_expiration|date:"d/m/Y à H:i" }}
+    </p>
+</div>
+
+<hr>
+
+{% endfor %}
+
+{% else %}
+
+<p>Tu n'as reçu aucune demande d'accompagnement pour le moment.</p>
+
+{% endif %}
+
+{% endblock %}

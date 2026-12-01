@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Proposer une compétence | CampusConnect{% endblock %}
+
+{% block content %}
+
+<div class="container">
+    <h1>Proposer une compétence</h1>
+
+    <p>
+        Vous ne trouvez pas une compétence dans notre catalogue ?
+        Proposez-la à l'administration pour qu'elle soit ajoutée.
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">
+            Envoyer ma proposition
+        </button>
+    </form>
+
+    <a href="{% url 'mes_competences' %}">
+        Retour à mes compétences
+    </a>
+</div>
+
+{% endblock %}

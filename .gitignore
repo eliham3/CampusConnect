@@ -29,3 +29,15 @@ htmlcov/
 # Système
 .DS_Store
 Thumbs.db
+
+# Fichiers privés des étudiants
+private_media/
+
+# Sauvegardes de bases de données
+*.backup
+*.dump
+*.sql
+*.sql.gz
+
+# Sauvegardes diverses
+backups/

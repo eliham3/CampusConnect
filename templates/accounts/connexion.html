@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - CampusConnect</title>
+</head>
+
+<body>
+
+    <h1>Connexion à CampusConnect</h1>
+
+    <p>Connectez-vous à votre compte étudiant.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {{ form.as_p }}
+
+        <button type="submit">Se connecter</button>
+    </form>
+
+    <p>
+        Vous n'avez pas encore de compte ?
+        <a href="{% url 'inscription_etudiant' %}">Créer un compte</a>
+    </p>
+
+</body>
+
+</html>

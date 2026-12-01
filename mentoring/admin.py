@@ -9,4 +9,3 @@ from .models import (
 admin.site.register(ProfilAccompagnement)
 admin.site.register(DemandeAccompagnement)
 admin.site.register(Accompagnement)
-admin.site.register(Concerner)

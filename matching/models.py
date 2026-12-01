@@ -1,5 +1,4 @@
 from django.db import models
-from django.db.models import Q
 
 from accounts.models import Etudiant, Administrateur, Competence
 
@@ -58,7 +57,14 @@ class PropositionCompetence(models.Model):
         return self.libelle_propose
 
 
+
+
 class Classer(models.Model):
+    pk = models.CompositePrimaryKey(
+        "id_categorie",
+        "id_competence"
+    )
+
     id_categorie = models.ForeignKey(
         CategorieCompetence,
         on_delete=models.PROTECT,
@@ -73,15 +79,6 @@ class Classer(models.Model):
 
     class Meta:
         db_table = "classer"
-        constraints = [
-            models.UniqueConstraint(
-                fields=["id_categorie", "id_competence"],
-                name="unique_categorie_competence"
-            )
-        ]
 
     def __str__(self):
-        return (
-            f"{self.id_competence} - "
-            f"{self.id_categorie}"
-        )
+        return f"{self.id_competence} - {self.id_categorie}"

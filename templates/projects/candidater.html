@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Candidater à {{ projet.titre }} | CampusConnect{% endblock %}
+
+{% block content %}
+<div class="container">
+
+    <h1>Envoyer une candidature</h1>
+
+    <h2>{{ projet.titre }}</h2>
+
+    <p>
+        Présentez votre motivation et expliquez ce que vous
+        pourriez apporter à ce projet.
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {% for field in form %}
+        <div class="form-group">
+
+            <label for="{{ field.id_for_label }}">
+                {{ field.label }}
+            </label>
+
+            {{ field }}
+
+            {% for error in field.errors %}
+            <p class="error">{{ error }}</p>
+            {% endfor %}
+
+        </div>
+        {% endfor %}
+
+        <button type="submit">Envoyer ma candidature</button>
+
+        <a href="{% url 'detail_projet' projet.id_projet %}">
+            Annuler
+        </a>
+
+    </form>
+
+</div>
+{% endblock %}

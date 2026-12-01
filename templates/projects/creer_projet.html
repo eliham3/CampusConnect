@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>Publier un projet</h1>
+
+    <p>
+        Présente ton projet et trouve des étudiants
+        avec qui collaborer.
+    </p>
+
+    {% if messages %}
+    {% for message in messages %}
+    <div class="message {{ message.tags }}">
+        {{ message }}
+    </div>
+    {% endfor %}
+    {% endif %}
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {% for field in form %}
+        <div class="form-group">
+
+            <label for="{{ field.id_for_label }}">
+                {{ field.label }}
+            </label>
+
+            {{ field }}
+
+            {% if field.help_text %}
+            <small>{{ field.help_text }}</small>
+            {% endif %}
+
+            {% for error in field.errors %}
+            <p class="error">{{ error }}</p>
+            {% endfor %}
+
+        </div>
+        {% endfor %}
+
+        <button type="submit">
+            Publier mon projet
+        </button>
+
+        <a href="{% url 'liste_projets' %}">
+            Annuler
+        </a>
+
+    </form>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Gestion des propositions | CampusConnect{% endblock %}
+
+{% block content %}
+
+<div class="container">
+
+    <h1>Gestion des propositions de compétences</h1>
+
+    <p>
+        Consultez les compétences proposées par les étudiants
+        et décidez de les accepter ou de les refuser.
+    </p>
+
+    {% if propositions %}
+
+    {% for proposition in propositions %}
+
+    <div class="proposition-card">
+
+        <h3>{{ proposition.libelle_propose }}</h3>
+
+        <p>
+            <strong>Étudiant :</strong>
+            {{ proposition.id_etudiant }}
+        </p>
+
+        <p>
+            <strong>Date de proposition :</strong>
+            {{ proposition.date_proposition|date:"d/m/Y à H:i" }}
+        </p>
+
+        <p>
+            <strong>Description :</strong>
+            {{ proposition.description|default:"Aucune description fournie." }}
+        </p>
+
+        <p>
+            <strong>Statut :</strong>
+            {{ proposition.get_statut_proposition_display }}
+        </p>
+
+        <hr>
+
+        <p><strong>Accepter cette proposition</strong></p>
+
+        <form method="POST" action="{% url 'accepter_proposition_competence' proposition.id_proposition %}">
+
+            {% csrf_token %}
+
+            {{ form.as_p }}
+
+            <button type="submit">
+                Accepter
+            </button>
+
+        </form>
+
+        <form method="POST" action="{% url 'refuser_proposition_competence' proposition.id_proposition %}">
+
+            {% csrf_token %}
+
+            <button type="submit">
+                Refuser
+            </button>
+
+        </form>
+
+    </div>
+
+    <hr>
+
+    {% endfor %}
+
+    {% else %}
+
+    <p>Aucune proposition de compétence en attente.</p>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}

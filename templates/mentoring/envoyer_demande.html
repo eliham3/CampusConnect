@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<h1>Demander un accompagnement</h1>
+
+<div>
+    <h2>Accompagnateur sélectionné</h2>
+
+    <p>
+        <strong>Nom :</strong>
+        {{ profil.id_etudiant.prenom }} {{ profil.id_etudiant.nom }}
+    </p>
+
+    <p>
+        <strong>Type :</strong>
+        {{ profil.get_type_accompagnement_display }}
+    </p>
+
+    <p>
+        <strong>Présentation :</strong>
+        {{ profil.presentation|default:"Aucune présentation disponible." }}
+    </p>
+</div>
+
+<hr>
+
+<form method="POST">
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <button type="submit">Envoyer ma demande</button>
+</form>
+
+{% endblock %}
