@@ -1,32 +1,104 @@
+
 {% extends "base.html" %}
 
+{% block title %}Signaler un projet | CampusConnect{% endblock %}
+
 {% block content %}
-<h1>Signaler un projet</h1>
+<div class="report-project-page">
+    <div class="report-project-container">
 
-<p>
-    Vous souhaitez signaler le projet :
-    <strong>{{ projet.titre }}</strong>
-</p>
+        <a href="{% url 'detail_projet' projet.id_projet %}" class="report-back">
+            ← Retour au projet
+        </a>
 
-<form method="POST">
-    {% csrf_token %}
+        <header class="report-header">
+            <span class="report-eyebrow">SÉCURITÉ DE LA COMMUNAUTÉ</span>
+            <h1>Signaler un projet</h1>
+            <p>
+                Aide-nous à maintenir un environnement sérieux et respectueux
+                en signalant tout contenu qui te semble problématique.
+            </p>
+        </header>
 
-    <div>
-        <label for="motif">Motif du signalement</label>
-        <input type="text" id="motif" name="motif" maxlength="100" required>
+        <div class="report-warning">
+            <span class="report-warning-icon">!</span>
+            <div>
+                <strong>Un signalement doit être justifié.</strong>
+                <p>
+                    Fournis des informations précises afin que l'administration
+                    puisse examiner correctement la situation.
+                </p>
+            </div>
+        </div>
+
+        <div class="report-project-card">
+            <span>Projet concerné</span>
+            <h2>{{ projet.titre }}</h2>
+            <p>{{ projet.categorie }}</p>
+        </div>
+
+        <section class="report-form-card">
+            <div class="report-form-heading">
+                <h2>Décrire le problème</h2>
+                <p>Les informations transmises seront examinées par l'administration.</p>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                <div class="report-field">
+                    <label for="motif">
+                        Motif du signalement
+                        <span>*</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="motif"
+                        name="motif"
+                        maxlength="100"
+                        placeholder="Ex. : Contenu inapproprié"
+                        required
+                    >
+                    <small>100 caractères maximum.</small>
+                </div>
+
+                <div class="report-field">
+                    <label for="description">
+                        Description du problème
+                        <span>*</span>
+                    </label>
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="6"
+                        placeholder="Explique précisément pourquoi tu souhaites signaler ce projet..."
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="report-confidentiality">
+                    <span>ⓘ</span>
+                    <p>
+                        Ton signalement sera transmis à l'administration
+                        de CampusConnect pour examen.
+                    </p>
+                </div>
+
+                <div class="report-actions">
+                    <a href="{% url 'detail_projet' projet.id_projet %}">
+                        Annuler
+                    </a>
+                    <button type="submit">
+                        Envoyer le signalement <span>→</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <p class="report-footer">
+            Merci de contribuer à la sécurité de CampusConnect.
+        </p>
+
     </div>
-
-    <div>
-        <label for="description">Description du problème</label>
-        <textarea id="description" name="description" rows="5" required></textarea>
-    </div>
-
-    <button type="submit">Envoyer le signalement</button>
-</form>
-
-<p>
-    <a href="{% url 'detail_projet' projet.id_projet %}">
-        Annuler et retourner au projet
-    </a>
-</p>
+</div>
 {% endblock %}

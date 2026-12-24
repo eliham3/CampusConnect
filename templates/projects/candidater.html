@@ -1,45 +1,101 @@
+
 {% extends "base.html" %}
 
 {% block title %}Candidater à {{ projet.titre }} | CampusConnect{% endblock %}
 
 {% block content %}
-<div class="container">
+<div class="candidature-page">
 
-    <h1>Envoyer une candidature</h1>
+    <div class="candidature-container">
 
-    <h2>{{ projet.titre }}</h2>
-
-    <p>
-        Présentez votre motivation et expliquez ce que vous
-        pourriez apporter à ce projet.
-    </p>
-
-    <form method="POST">
-        {% csrf_token %}
-
-        {% for field in form %}
-        <div class="form-group">
-
-            <label for="{{ field.id_for_label }}">
-                {{ field.label }}
-            </label>
-
-            {{ field }}
-
-            {% for error in field.errors %}
-            <p class="error">{{ error }}</p>
-            {% endfor %}
-
-        </div>
-        {% endfor %}
-
-        <button type="submit">Envoyer ma candidature</button>
-
-        <a href="{% url 'detail_projet' projet.id_projet %}">
-            Annuler
+        <a href="{% url 'detail_projet' projet.id_projet %}" class="candidature-back">
+            ← Retour au projet
         </a>
 
-    </form>
+        <div class="candidature-header">
+            <span class="candidature-tag">PROJETS COLLABORATIFS</span>
+            <h1>Rejoindre un projet</h1>
+            <p>
+                Présente ta motivation et explique ce que tu pourrais
+                apporter à cette collaboration.
+            </p>
+        </div>
 
+        <div class="candidature-project">
+            <div class="candidature-project-icon">✦</div>
+            <div>
+                <span>Tu candidates pour</span>
+                <h2>{{ projet.titre }}</h2>
+            </div>
+        </div>
+
+        <div class="candidature-form-card">
+
+            <div class="candidature-form-heading">
+                <h3>Ta candidature</h3>
+                <p>Complète les informations ci-dessous avec attention.</p>
+            </div>
+
+            <form method="POST">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="candidature-errors">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                {% for field in form %}
+                    <div class="candidature-field">
+
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                            {% if field.field.required %}
+                                <span class="required-mark">*</span>
+                            {% endif %}
+                        </label>
+
+                        {{ field }}
+
+                        {% if field.help_text %}
+                            <small class="candidature-help">
+                                {{ field.help_text }}
+                            </small>
+                        {% endif %}
+
+                        {% for error in field.errors %}
+                            <p class="candidature-error">{{ error }}</p>
+                        {% endfor %}
+
+                    </div>
+                {% endfor %}
+
+                <div class="candidature-notice">
+                    <span class="candidature-notice-icon">ⓘ</span>
+                    <p>
+                        Ta candidature sera transmise au responsable du projet.
+                        Assure-toi que ta motivation est suffisamment claire.
+                    </p>
+                </div>
+
+                <div class="candidature-actions">
+                    <a href="{% url 'detail_projet' projet.id_projet %}" class="candidature-cancel">
+                        Annuler
+                    </a>
+
+                    <button type="submit" class="candidature-submit">
+                        Envoyer ma candidature
+                        <span>→</span>
+                    </button>
+                </div>
+
+            </form>
+        </div>
+
+        <p class="candidature-footer">
+            CampusConnect · Construisons ensemble.
+        </p>
+
+    </div>
 </div>
 {% endblock %}

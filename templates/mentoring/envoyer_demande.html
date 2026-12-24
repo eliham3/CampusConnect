@@ -1,36 +1,105 @@
+
 {% extends "base.html" %}
 
 {% block content %}
+<div class="request-page">
 
-<h1>Demander un accompagnement</h1>
+    <div class="request-heading">
+        <a href="{% url 'mentoring:liste_accompagnateurs' %}" class="request-back">
+            ← Retour aux accompagnateurs
+        </a>
+        <span class="request-eyebrow">ACCOMPAGNEMENT</span>
+        <h1>Demander un accompagnement</h1>
+        <p>Présente tes besoins et les compétences que tu souhaites développer.</p>
+    </div>
 
-<div>
-    <h2>Accompagnateur sélectionné</h2>
+    <div class="request-layout">
 
-    <p>
-        <strong>Nom :</strong>
-        {{ profil.id_etudiant.prenom }} {{ profil.id_etudiant.nom }}
-    </p>
+        <aside class="request-profile">
+            <div class="request-profile-icon">
+                {{ profil.id_etudiant.prenom|first|upper }}
+            </div>
 
-    <p>
-        <strong>Type :</strong>
-        {{ profil.get_type_accompagnement_display }}
-    </p>
+            <span class="request-card-label">ACCOMPAGNATEUR SÉLECTIONNÉ</span>
 
-    <p>
-        <strong>Présentation :</strong>
-        {{ profil.presentation|default:"Aucune présentation disponible." }}
-    </p>
+            <h2>
+                {{ profil.id_etudiant.prenom }}
+                {{ profil.id_etudiant.nom }}
+            </h2>
+
+            <span class="request-type">
+                {{ profil.get_type_accompagnement_display }}
+            </span>
+
+            <div class="request-profile-divider"></div>
+
+            <h3>À propos</h3>
+            <p class="request-presentation">
+                {{ profil.presentation|default:"Aucune présentation disponible." }}
+            </p>
+
+            <div class="request-profile-note">
+                <span>À savoir</span>
+                <p>Ta demande sera examinée par l'accompagnateur avant toute mise en place de l'accompagnement.</p>
+            </div>
+        </aside>
+
+        <section class="request-form-card">
+            <div class="request-form-heading">
+                <span class="request-step">FORMULAIRE DE DEMANDE</span>
+                <h2>Parlons de tes objectifs</h2>
+                <p>Renseigne les informations ci-dessous pour envoyer ta demande.</p>
+            </div>
+
+            <form method="POST" class="request-form">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="request-errors">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="request-field">
+                    {{ form.competences.label_tag }}
+                    <p class="request-help">
+                        Sélectionne les compétences pour lesquelles tu souhaites être accompagné.
+                    </p>
+
+                    <div class="request-checkboxes">
+                        {{ form.competences }}
+                    </div>
+
+                    {% for error in form.competences.errors %}
+                        <span class="request-error">{{ error }}</span>
+                    {% endfor %}
+                </div>
+
+                <div class="request-field">
+                    {{ form.objectifs.label_tag }}
+                    <p class="request-help">
+                        Explique ce que tu souhaites apprendre ou améliorer.
+                    </p>
+
+                    {{ form.objectifs }}
+
+                    {% for error in form.objectifs.errors %}
+                        <span class="request-error">{{ error }}</span>
+                    {% endfor %}
+                </div>
+
+                <div class="request-actions">
+                    <a href="{% url 'mentoring:liste_accompagnateurs' %}" class="request-cancel">
+                        Annuler
+                    </a>
+                    <button type="submit" class="request-submit">
+                        Envoyer ma demande
+                        <span>→</span>
+                    </button>
+                </div>
+            </form>
+        </section>
+
+    </div>
 </div>
-
-<hr>
-
-<form method="POST">
-    {% csrf_token %}
-
-    {{ form.as_p }}
-
-    <button type="submit">Envoyer ma demande</button>
-</form>
-
 {% endblock %}

@@ -1,5 +1,7 @@
 from django.db import models
 from django.db.models import Q
+from django.db import transaction
+from django.core.exceptions import ValidationError
 
 from accounts.models import Etudiant
 from projects.models import Equipe
@@ -97,6 +99,27 @@ class ParticipationConversation(models.Model):
         ]
         verbose_name = "Participation à une conversation"
         verbose_name_plural = "Participations aux conversations"
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            Conversation.objects.select_for_update().get(
+                pk=self.id_conversation_id
+            )
+
+            if self.statut_participation == "ACTIF":
+                participation_existante = ParticipationConversation.objects.filter(
+                    id_etudiant=self.id_etudiant,
+                    id_conversation=self.id_conversation,
+                    statut_participation="ACTIF",
+                ).exclude(pk=self.pk)
+
+                if participation_existante.exists():
+                    raise ValidationError(
+                        "Cet étudiant possède déjà une participation active "
+                        "à cette conversation."
+                    )
+
+            super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.id_etudiant} - " f"{self.id_conversation}"

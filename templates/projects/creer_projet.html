@@ -1,57 +1,166 @@
+
 {% extends "base.html" %}
 
+{% block title %}Créer un projet | CampusConnect{% endblock %}
+
 {% block content %}
+<section class="create-project-page">
 
-<div class="container">
-
-    <h1>Publier un projet</h1>
-
-    <p>
-        Présente ton projet et trouve des étudiants
-        avec qui collaborer.
-    </p>
-
-    {% if messages %}
-    {% for message in messages %}
-    <div class="message {{ message.tags }}">
-        {{ message }}
-    </div>
-    {% endfor %}
-    {% endif %}
-
-    <form method="POST">
-        {% csrf_token %}
-
-        {% for field in form %}
-        <div class="form-group">
-
-            <label for="{{ field.id_for_label }}">
-                {{ field.label }}
-            </label>
-
-            {{ field }}
-
-            {% if field.help_text %}
-            <small>{{ field.help_text }}</small>
-            {% endif %}
-
-            {% for error in field.errors %}
-            <p class="error">{{ error }}</p>
-            {% endfor %}
-
-        </div>
-        {% endfor %}
-
-        <button type="submit">
-            Publier mon projet
-        </button>
-
-        <a href="{% url 'liste_projets' %}">
-            Annuler
+    <div class="create-project-heading">
+        <a href="{% url 'liste_projets' %}" class="create-project-back">
+            ← Retour aux projets
         </a>
 
+        <span class="create-project-eyebrow">COLLABORATION ÉTUDIANTE</span>
+        <h1>Donne vie à ton projet.</h1>
+        <p>
+            Présente ton idée, définis tes objectifs et trouve les étudiants
+            qui pourront t'aider à la réaliser.
+        </p>
+    </div>
+
+    {% if messages %}
+    <div class="create-project-messages">
+        {% for message in messages %}
+        <div class="create-project-message {{ message.tags }}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="POST" class="create-project-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+        <div class="create-project-errors">
+            {{ form.non_field_errors }}
+        </div>
+        {% endif %}
+
+        <div class="create-project-section">
+            <div class="create-project-section-heading">
+                <span class="create-project-step">01</span>
+                <div>
+                    <h2>Présentation du projet</h2>
+                    <p>Les informations essentielles pour faire découvrir ton idée.</p>
+                </div>
+            </div>
+
+            <div class="create-project-fields">
+
+                {% for field in form %}
+                    {% if field.name == "titre" or field.name == "categorie" %}
+                    <div class="create-project-field">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                        <small>{{ field.help_text }}</small>
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <span class="create-project-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+
+                {% for field in form %}
+                    {% if field.name == "description" %}
+                    <div class="create-project-field">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                        <small>{{ field.help_text }}</small>
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <span class="create-project-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+
+                {% for field in form %}
+                    {% if field.name == "objectifs" %}
+                    <div class="create-project-field">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                        <small>{{ field.help_text }}</small>
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <span class="create-project-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+
+            </div>
+        </div>
+
+        <div class="create-project-section">
+            <div class="create-project-section-heading">
+                <span class="create-project-step">02</span>
+                <div>
+                    <h2>Constituer ton équipe</h2>
+                    <p>Précise les compétences dont tu as besoin.</p>
+                </div>
+            </div>
+
+            {% for field in form %}
+                {% if field.name == "competences_recherchees" %}
+                <div class="create-project-field">
+                    <label>{{ field.label }}</label>
+                    <div class="create-project-checkboxes">
+                        {{ field }}
+                    </div>
+                    {% if field.help_text %}
+                    <small>{{ field.help_text }}</small>
+                    {% endif %}
+                    {% for error in field.errors %}
+                    <span class="create-project-error">{{ error }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            {% endfor %}
+
+            <div class="create-project-fields create-project-fields-two">
+                {% for field in form %}
+                    {% if field.name == "taille_equipe_max" or field.name == "modalite" %}
+                    <div class="create-project-field">
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+                        {{ field }}
+                        {% if field.help_text %}
+                        <small>{{ field.help_text }}</small>
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <span class="create-project-error">{{ error }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="create-project-footer">
+            <p>Tu pourras ensuite suivre les candidatures depuis ton projet.</p>
+            <div class="create-project-actions">
+                <a href="{% url 'liste_projets' %}" class="create-project-cancel">
+                    Annuler
+                </a>
+                <button type="submit" class="create-project-submit">
+                    Publier mon projet <span>→</span>
+                </button>
+            </div>
+        </div>
+
     </form>
-
-</div>
-
+</section>
 {% endblock %}

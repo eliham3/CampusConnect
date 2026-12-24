@@ -1,37 +1,613 @@
-<!DOCTYPE html>
-<html lang="fr">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CampusConnect</title>
-</head>
+{% extends "base.html" %}
 
-<body>
+{% block title %}Accueil - CampusConnect{% endblock %}
 
-    <header>
-        <h1>CampusConnect</h1>
-        <p>Connecter les étudiants, partager les compétences et réaliser des projets.</p>
-    </header>
+{% block content %}
 
-    <main>
-        {% if user.is_authenticated %}
-        <h2>Bienvenue sur CampusConnect !</h2>
-        <p>Vous êtes connecté avec l'adresse : {{ user.email }}</p>
+<section class="hero">
 
-        <form method="POST" action="{% url 'deconnexion_etudiant' %}">
-            {% csrf_token %}
-            <button type="submit">Se déconnecter</button>
-        </form>
-        {% else %}
-        <h2>Bienvenue !</h2>
-        <p>Rejoignez la communauté CampusConnect.</p>
+    <div class="hero-content">
 
-        <a href="{% url 'connexion_etudiant' %}">Se connecter</a>
-        <a href="{% url 'inscription_etudiant' %}">Créer un compte</a>
-        {% endif %}
-    </main>
+        <span class="hero-eyebrow">
+            LA COMMUNAUTÉ ÉTUDIANTE, AUTREMENT
+        </span>
 
-</body>
+        <h1>
+            Connecter les étudiants, construire ensemble.
+        </h1>
 
-</html>
+        <p class="hero-description">
+            Trouve des partenaires pour tes projets, partage tes compétences
+            et progresse avec les étudiants de ton université.
+            CampusConnect facilite l'entraide et la collaboration au quotidien.
+        </p>
+
+        <div class="hero-actions">
+            <a href="{% url 'inscription_etudiant' %}" class="btn btn-primary">
+                Découvre la communauté
+            </a>
+
+            <a href="#presentation" class="btn btn-outline">
+                En savoir plus
+            </a>
+        </div>
+
+    </div>
+
+    <div class="hero-visual">
+
+        <div class="preview-card">
+
+            <h3>Espace étudiant</h3>
+            <p class="preview-subtitle">Bienvenue sur CampusConnect</p>
+
+            <div class="preview-profile">
+                <div class="avatar-placeholder">A</div>
+
+                <div>
+                    <strong>Aminata Kouassi</strong>
+                    <p>Informatique · Licence 3</p>
+                </div>
+            </div>
+
+            <div class="skill-tags">
+                <span>Python</span>
+                <span>HTML</span>
+                <span>CSS</span>
+            </div>
+
+            <div class="preview-project">
+                <h4>Projet en recherche de membres</h4>
+                <p>Application web · 2 membres recherchés</p>
+                <span class="project-status">Recrutement ouvert</span>
+            </div>
+
+        </div>
+
+        <div class="preview-skills">
+            <h4>Compétences recherchées</h4>
+
+            <div>
+                <span>Django</span>
+                <span>SQL</span>
+                <span>Figma</span>
+            </div>
+        </div>
+
+    </div>
+
+</section>
+
+
+<section class="presentation-section" id="presentation">
+
+    <div class="container">
+
+        <div class="presentation-header">
+            <span class="section-eyebrow">À PROPOS DE CAMPUSCONNECT</span>
+
+            <h2>
+                L'université est aussi un espace
+                <span>de collaboration.</span>
+            </h2>
+
+            <p>
+                CampusConnect est une plateforme pensée pour rapprocher
+                les étudiants, valoriser leurs compétences et faciliter
+                la réalisation de projets collectifs.
+            </p>
+        </div>
+
+        <div class="presentation-content">
+
+            <div class="presentation-text">
+                <h3>Apprendre ensemble, aller plus loin.</h3>
+
+                <p>
+                    Trouver les bonnes personnes pour concrétiser une idée,
+                    découvrir de nouvelles compétences ou bénéficier de
+                    l'expérience d'un autre étudiant n'est pas toujours facile.
+                </p>
+
+                <p>
+                    CampusConnect rassemble les étudiants dans un même espace
+                    pour leur permettre de se découvrir, d'échanger et de
+                    construire des projets ensemble.
+                </p>
+
+                <a href="{% url 'inscription_etudiant' %}" class="presentation-link">
+                    Rejoindre la communauté
+                    <span aria-hidden="true">→</span>
+                </a>
+            </div>
+
+            <div class="presentation-highlights">
+
+                <article class="highlight-card">
+                    <div class="highlight-icon">01</div>
+                    <h3>Se connecter</h3>
+                    <p>
+                        Découvre des étudiants qui partagent tes centres
+                        d'intérêt et tes ambitions.
+                    </p>
+                </article>
+
+                <article class="highlight-card">
+                    <div class="highlight-icon">02</div>
+                    <h3>Partager</h3>
+                    <p>
+                        Fais connaître tes compétences et profite
+                        des connaissances des autres.
+                    </p>
+                </article>
+
+                <article class="highlight-card">
+                    <div class="highlight-icon">03</div>
+                    <h3>Construire</h3>
+                    <p>
+                        Trouve des collaborateurs et donne vie
+                        à tes idées grâce au travail collectif.
+                    </p>
+                </article>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<section class="features-section" id="fonctionnalites">
+
+    <div class="container">
+
+        <div class="features-header">
+            <span class="section-eyebrow">CE QUE TU PEUX FAIRE</span>
+
+            <h2>
+                Tout ce qu'il faut pour
+                <span>avancer ensemble.</span>
+            </h2>
+
+            <p>
+                CampusConnect met à ta disposition des outils pour
+                développer tes compétences, rencontrer d'autres étudiants
+                et concrétiser tes projets universitaires.
+            </p>
+        </div>
+
+        <div class="features-grid">
+
+            <article class="feature-card">
+                <span class="feature-number">01</span>
+                <div class="feature-icon">◎</div>
+
+                <h3>Profil étudiant</h3>
+
+                <p>
+                    Présente ton parcours, tes compétences et tes centres
+                    d'intérêt pour permettre aux autres étudiants
+                    de mieux te découvrir.
+                </p>
+
+                <span class="feature-label">Valorise ton profil</span>
+            </article>
+
+            <article class="feature-card">
+                <span class="feature-number">02</span>
+                <div class="feature-icon">⌕</div>
+
+                <h3>Recherche de collaborateurs</h3>
+
+                <p>
+                    Découvre des étudiants dont les compétences et les
+                    objectifs correspondent à tes besoins.
+                </p>
+
+                <span class="feature-label">Trouve les bons partenaires</span>
+            </article>
+
+            <article class="feature-card">
+                <span class="feature-number">03</span>
+                <div class="feature-icon">◇</div>
+
+                <h3>Projets collaboratifs</h3>
+
+                <p>
+                    Publie tes idées, recherche des membres et participe
+                    à des projets portés par d'autres étudiants.
+                </p>
+
+                <span class="feature-label">Donne vie à tes idées</span>
+            </article>
+
+            <article class="feature-card">
+                <span class="feature-number">04</span>
+                <div class="feature-icon">↗</div>
+
+                <h3>Accompagnement</h3>
+
+                <p>
+                    Trouve un étudiant expérimenté pour bénéficier
+                    de conseils et progresser dans les domaines
+                    où tu souhaites être accompagné.
+                </p>
+
+                <span class="feature-label">Apprends des autres</span>
+            </article>
+
+            <article class="feature-card">
+                <span class="feature-number">05</span>
+                <div class="feature-icon">✉</div>
+
+                <h3>Messagerie</h3>
+
+                <p>
+                    Échange avec les étudiants, tes collaborateurs
+                    et les membres de tes équipes dans un espace dédié.
+                </p>
+
+                <span class="feature-label">Reste en contact</span>
+            </article>
+
+            <article class="feature-card">
+                <span class="feature-number">06</span>
+                <div class="feature-icon">◷</div>
+
+                <h3>Notifications et suivi</h3>
+
+                <p>
+                    Reste informé des activités importantes, des demandes
+                    reçues et de l'évolution de tes collaborations.
+                </p>
+
+                <span class="feature-label">Ne manque rien</span>
+            </article>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<section class="how-section" id="comment-ca-marche">
+
+    <div class="container">
+
+        <div class="how-header">
+            <span class="section-eyebrow">SIMPLE ET ACCESSIBLE</span>
+
+            <h2>
+                Trois étapes pour
+                <span>passer à l'action.</span>
+            </h2>
+
+            <p>
+                Rejoins la communauté, découvre les possibilités
+                et commence à collaborer avec d'autres étudiants.
+            </p>
+        </div>
+
+        <div class="how-steps">
+
+            <article class="how-step">
+                <div class="step-top">
+                    <span class="step-number">01</span>
+                    <div class="step-icon">＋</div>
+                </div>
+
+                <h3>Crée ton profil</h3>
+
+                <p>
+                    Inscris-toi sur CampusConnect et renseigne
+                    ton parcours, tes compétences et tes centres d'intérêt.
+                </p>
+
+                <span class="step-caption">Fais-toi connaître</span>
+            </article>
+
+            <div class="step-connector" aria-hidden="true">→</div>
+
+            <article class="how-step">
+                <div class="step-top">
+                    <span class="step-number">02</span>
+                    <div class="step-icon">⌕</div>
+                </div>
+
+                <h3>Explore les opportunités</h3>
+
+                <p>
+                    Découvre des étudiants, consulte les projets
+                    disponibles et identifie les collaborations
+                    qui correspondent à tes objectifs.
+                </p>
+
+                <span class="step-caption">Trouve ta place</span>
+            </article>
+
+            <div class="step-connector" aria-hidden="true">→</div>
+
+            <article class="how-step">
+                <div class="step-top">
+                    <span class="step-number">03</span>
+                    <div class="step-icon">↗</div>
+                </div>
+
+                <h3>Collabore et progresse</h3>
+
+                <p>
+                    Échange avec les autres étudiants, participe
+                    aux projets et développe tes compétences
+                    grâce à l'entraide.
+                </p>
+
+                <span class="step-caption">Construis ensemble</span>
+            </article>
+
+        </div>
+
+        <div class="how-cta">
+            <p>Prêt à découvrir une nouvelle façon de vivre ta vie étudiante ?</p>
+
+            <a href="{% url 'inscription_etudiant' %}" class="btn btn-primary">
+                Rejoindre CampusConnect
+                <span aria-hidden="true">→</span>
+            </a>
+        </div>
+
+    </div>
+
+</section>
+
+
+<section class="faq-section" id="faq">
+
+    <div class="container">
+
+        <div class="faq-layout">
+
+            <div class="faq-intro">
+                <span class="section-eyebrow">TU TE POSES DES QUESTIONS ?</span>
+
+                <h2>
+                    On t'apporte
+                    <span>des réponses.</span>
+                </h2>
+
+                <p>
+                    Tu souhaites en savoir plus sur CampusConnect ?
+                    Voici quelques réponses aux questions les plus fréquentes.
+                </p>
+
+                <div class="faq-contact">
+                    <p>Tu as encore une question ?</p>
+                    <a href="#contact">
+                        Contacte-nous
+                        <span aria-hidden="true">→</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="faq-list">
+
+                <details class="faq-item">
+                    <summary>
+                        Qu'est-ce que CampusConnect ?
+                        <span class="faq-chevron" aria-hidden="true"></span>
+                    </summary>
+
+                    <div class="faq-answer">
+                        <p>
+                            CampusConnect est une plateforme destinée aux
+                            étudiants de l'Université Nangui Abrogoua.
+                            Elle facilite les rencontres, le partage de
+                            compétences, la recherche de collaborateurs
+                            et la réalisation de projets universitaires.
+                        </p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Qui peut utiliser CampusConnect ?
+                        <span class="faq-chevron" aria-hidden="true"></span>
+                    </summary>
+
+                    <div class="faq-answer">
+                        <p>
+                            La plateforme est destinée aux étudiants de
+                            l'Université Nangui Abrogoua. L'accès aux espaces
+                            étudiants nécessite la création d'un compte
+                            et la validation de celui-ci.
+                        </p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Comment créer un compte ?
+                        <span class="faq-chevron" aria-hidden="true"></span>
+                    </summary>
+
+                    <div class="faq-answer">
+                        <p>
+                            Il te suffit de remplir le formulaire
+                            d'inscription, de fournir les informations
+                            demandées et de transmettre ton justificatif
+                            étudiant. Ton compte sera soumis à une
+                            vérification avant son activation.
+                        </p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Puis-je proposer mon propre projet ?
+                        <span class="faq-chevron" aria-hidden="true"></span>
+                    </summary>
+
+                    <div class="faq-answer">
+                        <p>
+                            Oui ! Tu peux publier un projet, présenter
+                            ton idée, préciser les compétences recherchées
+                            et accueillir des étudiants intéressés
+                            dans ton équipe.
+                        </p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        Comment fonctionne l'accompagnement ?
+                        <span class="faq-chevron" aria-hidden="true"></span>
+                    </summary>
+
+                    <div class="faq-answer">
+                        <p>
+                            Tu peux consulter les profils des étudiants
+                            proposant un accompagnement et leur envoyer
+                            une demande en précisant le domaine dans
+                            lequel tu souhaites progresser.
+                        </p>
+                    </div>
+                </details>
+
+                <details class="faq-item">
+                    <summary>
+                        L'utilisation de CampusConnect est-elle gratuite ?
+                        <span class="faq-chevron" aria-hidden="true"></span>
+                    </summary>
+
+                    <div class="faq-answer">
+                        <p>
+                            CampusConnect est conçu comme un espace
+                            de collaboration et d'entraide destiné
+                            à la communauté étudiante. Les éventuelles
+                            conditions d'utilisation seront précisées
+                            lors de son lancement.
+                        </p>
+                    </div>
+                </details>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+<section class="contact-section" id="contact">
+
+    <div class="container">
+
+        <div class="contact-wrapper">
+
+            <div class="contact-content">
+                <span class="section-eyebrow">RESTONS EN CONTACT</span>
+
+                <h2>
+                    Une question ?
+                    <span>Parlons-en.</span>
+                </h2>
+
+                <p>
+                    Tu souhaites en savoir plus sur CampusConnect,
+                    partager une suggestion ou signaler un problème ?
+                    Nous serons ravis de te lire.
+                </p>
+
+                <div class="contact-note">
+                    <div class="contact-note-icon">✦</div>
+
+                    <div>
+                        <h3>Ta voix compte.</h3>
+                        <p>
+                            Tes idées et tes retours nous aideront
+                            à améliorer l'expérience de toute
+                            la communauté étudiante.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="contact-form-card">
+
+                <h3>Envoie-nous un message</h3>
+
+                <p class="contact-form-description">
+                    Remplis les champs ci-dessous pour nous écrire.
+                </p>
+
+                <form class="contact-form" method="post">
+
+                    {% csrf_token %}
+
+                    <div class="form-group">
+                        <label for="contact-name">Nom complet</label>
+                        <input
+                            type="text"
+                            id="contact-name"
+                            name="nom"
+                            placeholder="Ton nom et prénom"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contact-email">Adresse e-mail</label>
+                        <input
+                            type="email"
+                            id="contact-email"
+                            name="email"
+                            placeholder="exemple@email.com"
+                            required
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contact-subject">Sujet</label>
+                        <select id="contact-subject" name="sujet" required>
+                            <option value="" selected disabled>
+                                Choisis un sujet
+                            </option>
+                            <option value="question">Question générale</option>
+                            <option value="suggestion">Suggestion</option>
+                            <option value="probleme">Signaler un problème</option>
+                            <option value="autre">Autre demande</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="contact-message">Ton message</label>
+                        <textarea
+                            id="contact-message"
+                            name="message"
+                            rows="5"
+                            placeholder="Écris ton message ici..."
+                            required
+                        ></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary contact-submit">
+                        Envoyer le message
+                        <span aria-hidden="true">→</span>
+                    </button>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+{% endblock %}

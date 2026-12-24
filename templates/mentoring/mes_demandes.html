@@ -1,65 +1,100 @@
-<!DOCTYPE html>
-<html lang="fr">
 
-<head>
-    <meta charset="UTF-8">
-    <title>Mes demandes d'accompagnement</title>
-</head>
+{% extends "base.html" %}
 
-<body>
+{% block content %}
+<div class="my-requests-page">
 
-    <h1>Mes demandes d'accompagnement</h1>
-
-    {% if demandes %}
-    {% for demande in demandes %}
-    <div>
-        <h2>Demande #{{ demande.id_demande_accompagnement }}</h2>
-
-        <p>
-            <strong>Accompagnateur :</strong>
-            {{ demande.id_profil_accompagnement.id_etudiant }}
-        </p>
-
-        <p>
-            <strong>Type :</strong>
-            {{ demande.id_profil_accompagnement.get_type_accompagnement_display }}
-        </p>
-
-        <p>
-            <strong>Date de demande :</strong>
-            {{ demande.date_demande|date:"d/m/Y à H:i" }}
-        </p>
-
-        <p>
-            <strong>Date d'expiration :</strong>
-            {{ demande.date_expiration|date:"d/m/Y à H:i" }}
-        </p>
-
-        <p>
-            <strong>Objectifs :</strong>
-            {{ demande.objectifs }}
-        </p>
-
-        <p>
-            <strong>Statut :</strong>
-            {{ demande.get_statut_demande_display }}
-        </p>
-
-        {% if demande.statut_demande == "ANNULEE" and demande.date_expiration <= now and not demande.renouvellement_effectue %}
-            <form method="POST"
-                action="{% url 'mentoring:renouveler_demande_accompagnement' demande.id_demande_accompagnement %}">
-            {% csrf_token %}
-            <button type="submit">Renouveler ma demande</button>
-            </form>
-        {% endif %}
+    <div class="my-requests-heading">
+        <span class="my-requests-eyebrow">ESPACE ÉTUDIANT</span>
+        <h1>Mes demandes d'accompagnement</h1>
+        <p>Retrouve toutes tes demandes, suis leur évolution et renouvelle celles qui le permettent.</p>
     </div>
 
-    <hr>
-    {% endfor %}
+    {% if demandes %}
+
+        <div class="my-requests-list">
+
+            {% for demande in demandes %}
+
+                <article class="my-request-card">
+
+                    <div class="my-request-top">
+                        <div>
+                            <span class="my-request-reference">
+                                DEMANDE #{{ demande.id_demande_accompagnement }}
+                            </span>
+                            <h2>{{ demande.id_profil_accompagnement.id_etudiant }}</h2>
+                        </div>
+
+                        <span class="my-request-status
+                            {% if demande.statut_demande == 'EN_ATTENTE' %}status-pending
+                            {% elif demande.statut_demande == 'ACCEPTEE' %}status-accepted
+                            {% elif demande.statut_demande == 'REFUSEE' %}status-refused
+                            {% elif demande.statut_demande == 'ANNULEE' %}status-cancelled
+                            {% else %}status-other{% endif %}">
+                            {{ demande.get_statut_demande_display }}
+                        </span>
+                    </div>
+
+                    <div class="my-request-type">
+                        {{ demande.id_profil_accompagnement.get_type_accompagnement_display }}
+                    </div>
+
+                    <div class="my-request-dates">
+                        <div>
+                            <span>Date de demande</span>
+                            <strong>{{ demande.date_demande|date:"d/m/Y à H:i" }}</strong>
+                        </div>
+
+                        <div>
+                            <span>Date d'expiration</span>
+                            <strong>{{ demande.date_expiration|date:"d/m/Y à H:i" }}</strong>
+                        </div>
+                    </div>
+
+                    <div class="my-request-objectives">
+                        <h3>Mes objectifs</h3>
+                        <p>{{ demande.objectifs|default:"Aucun objectif renseigné." }}</p>
+                    </div>
+
+                    {% if demande.statut_demande == "ANNULEE" and demande.date_expiration <= now and not demande.renouvellement_effectue %}
+
+                        <div class="my-request-renewal">
+                            <div>
+                                <strong>Cette demande peut être renouvelée.</strong>
+                                <p>Tu peux envoyer une nouvelle demande à cet accompagnateur.</p>
+                            </div>
+
+                            <form method="POST"
+                                  action="{% url 'mentoring:renouveler_demande_accompagnement' demande.id_demande_accompagnement %}">
+                                {% csrf_token %}
+                                <button type="submit" class="my-request-renew-button">
+                                    Renouveler ma demande
+                                    <span>→</span>
+                                </button>
+                            </form>
+                        </div>
+
+                    {% endif %}
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
     {% else %}
-    <p>Tu n'as envoyé aucune demande d'accompagnement.</p>
+
+        <div class="my-requests-empty">
+            <div class="my-requests-empty-icon">✦</div>
+            <h2>Aucune demande envoyée</h2>
+            <p>Tu n'as pas encore envoyé de demande d'accompagnement.</p>
+            <a href="{% url 'mentoring:liste_accompagnateurs' %}">
+                Découvrir les accompagnateurs →
+            </a>
+        </div>
+
     {% endif %}
 
-</body>
-
-</html>
+</div>
+{% endblock %}

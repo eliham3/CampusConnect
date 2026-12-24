@@ -1,76 +1,133 @@
+
 {% extends "base.html" %}
 
-{% block title %}Candidatures | CampusConnect{% endblock %}
+{% block title %}Candidatures reçues | CampusConnect{% endblock %}
 
 {% block content %}
-<div class="container">
+<div class="received-applications-page">
+    <div class="received-applications-container">
 
-    <h1>Candidatures reçues</h1>
+        <a href="{% url 'detail_projet' projet.id_projet %}" class="applications-back">
+            ← Retour au projet
+        </a>
 
-    <h2>{{ projet.titre }}</h2>
+        <header class="applications-header">
+            <span class="applications-eyebrow">GESTION DU PROJET</span>
+            <h1>Candidatures reçues</h1>
+            <p>
+                Découvre les étudiants qui souhaitent rejoindre ton équipe
+                et examine leurs motivations.
+            </p>
+        </header>
 
-    <p>
-        Voici les étudiants qui souhaitent rejoindre votre projet.
-    </p>
+        <section class="applications-project">
+            <div class="applications-project-icon">✦</div>
+            <div>
+                <span>Projet concerné</span>
+                <h2>{{ projet.titre }}</h2>
+            </div>
+        </section>
 
-    {% if candidatures %}
+        <div class="applications-summary">
+            <div>
+                <span class="applications-count">{{ candidatures|length }}</span>
+                <span class="applications-count-label">
+                    candidature{{ candidatures|length|pluralize }}
+                </span>
+            </div>
+            <span class="applications-summary-caption">
+                Les candidatures sont affichées ci-dessous.
+            </span>
+        </div>
 
-    {% for candidature in candidatures %}
+        {% if candidatures %}
+            <div class="applications-list">
 
-    <article class="carte-candidature">
+                {% for candidature in candidatures %}
+                    <article class="application-card">
 
-        <h3>
-            {{ candidature.id_etudiant.prenom }}
-            {{ candidature.id_etudiant.nom }}
-        </h3>
+                        <div class="application-card-top">
+                            <div class="application-student">
+                                <div class="application-avatar">
+                                    {{ candidature.id_etudiant.prenom|first|upper }}{{ candidature.id_etudiant.nom|first|upper }}
+                                </div>
 
-        <p>
-            <strong>Matricule :</strong>
-            {{ candidature.id_etudiant.matricule }}
-        </p>
+                                <div>
+                                    <h3>
+                                        {{ candidature.id_etudiant.prenom }}
+                                        {{ candidature.id_etudiant.nom }}
+                                    </h3>
+                                    <span class="application-matricule">
+                                        Matricule : {{ candidature.id_etudiant.matricule }}
+                                    </span>
+                                </div>
+                            </div>
 
-        <p>
-            <strong>Date de candidature :</strong>
-            {{ candidature.date_candidature|date:"d/m/Y à H:i" }}
-        </p>
+                            <span class="application-status
+                                {% if candidature.statut_candidature == 'ACCEPTEE' %}status-accepted
+                                {% elif candidature.statut_candidature == 'REFUSEE' %}status-refused
+                                {% else %}status-pending{% endif %}">
+                                {{ candidature.get_statut_candidature_display }}
+                            </span>
+                        </div>
 
-        <p>
-            <strong>Statut :</strong>
-            {{ candidature.get_statut_candidature_display }}
-        </p>
+                        <div class="application-date">
+                            <span>◷</span>
+                            Candidature envoyée le
+                            {{ candidature.date_candidature|date:"d/m/Y à H:i" }}
+                        </div>
 
-        <h4>Motivation</h4>
+                        <div class="application-motivation">
+                            <h4>Motivation</h4>
+                            <p>{{ candidature.motivation|linebreaks }}</p>
+                        </div>
 
-        <p>{{ candidature.motivation|linebreaks }}</p>
+                        {% if candidature.statut_candidature == "EN_ATTENTE" %}
+                            <div class="application-actions">
 
-        {% if candidature.statut_candidature == "EN_ATTENTE" %}
+                                <form method="POST"
+                                      action="{% url 'traiter_candidature' candidature.id_candidature 'refuser' %}"
+                                      onsubmit="return confirm('Voulez-vous vraiment refuser cette candidature ?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="application-refuse">
+                                        Refuser
+                                    </button>
+                                </form>
 
-        <form method="POST" action="{% url 'traiter_candidature' candidature.id_candidature 'accepter' %}">
-            {% csrf_token %}
-            <button type="submit">Accepter</button>
-        </form>
+                                <form method="POST"
+                                      action="{% url 'traiter_candidature' candidature.id_candidature 'accepter' %}"
+                                      onsubmit="return confirm('Voulez-vous accepter cette candidature ?');">
+                                    {% csrf_token %}
+                                    <button type="submit" class="application-accept">
+                                        Accepter la candidature <span>→</span>
+                                    </button>
+                                </form>
 
-        <form method="POST" action="{% url 'traiter_candidature' candidature.id_candidature 'refuser' %}">
-            {% csrf_token %}
-            <button type="submit">Refuser</button>
-        </form>
+                            </div>
+                        {% else %}
+                            <div class="application-processed">
+                                Cette candidature a déjà été traitée.
+                            </div>
+                        {% endif %}
 
+                    </article>
+                {% endfor %}
+
+            </div>
+        {% else %}
+            <div class="applications-empty">
+                <div class="applications-empty-icon">✉</div>
+                <h3>Aucune candidature pour le moment</h3>
+                <p>
+                    Lorsqu'un étudiant postulera à ton projet,
+                    sa candidature apparaîtra ici.
+                </p>
+                <a href="{% url 'detail_projet' projet.id_projet %}">
+                    Retourner au projet
+                </a>
+            </div>
         {% endif %}
-    </article>
 
-    <hr>
-
-    {% endfor %}
-
-    {% else %}
-
-    <p>Aucune candidature reçue pour ce projet.</p>
-
-    {% endif %}
-
-    <a href="{% url 'detail_projet' projet.id_projet %}">
-        Retour au projet
-    </a>
-
+    </div>
 </div>
 {% endblock %}

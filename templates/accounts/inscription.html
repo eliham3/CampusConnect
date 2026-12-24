@@ -1,29 +1,215 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inscription étudiant | CampusConnect</title>
+    <title>Inscription | CampusConnect</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 <body>
 
-    <h1>Créer un compte étudiant</h1>
+    <main class="register-container">
+        <section class="register-card">
 
-    <p>Remplissez le formulaire pour soumettre votre demande d'inscription.</p>
+            <header class="register-header">
+                <h1>CampusConnect</h1>
+                <p>Rejoins CampusConnect !</p>
+            </header>
 
-    {% if messages %}
-        {% for message in messages %}
-            <p>{{ message }}</p>
-        {% endfor %}
-    {% endif %}
+            <div class="register-progress">
+                <div class="progress-step active" data-step="1">
+                    <span>1</span>
+                    <small>Informations personnelles</small>
+                </div>
 
-    <form method="POST" enctype="multipart/form-data">
-        {% csrf_token %}
+                <div class="progress-line"></div>
 
-        {{ form.as_p }}
+                <div class="progress-step" data-step="2">
+                    <span>2</span>
+                    <small>Vérification</small>
+                </div>
 
-        <button type="submit">Envoyer ma demande</button>
-    </form>
+                <div class="progress-line"></div>
 
+                <div class="progress-step" data-step="3">
+                    <span>3</span>
+                    <small>Sécurité</small>
+                </div>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <p class="register-message">{{ message }}</p>
+                {% endfor %}
+            {% endif %}
+
+            <form method="POST" enctype="multipart/form-data" id="register-form">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="form-errors">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <!-- ÉTAPE 1 : INFORMATIONS PERSONNELLES -->
+                <div class="register-step active" data-step="1">
+
+                    <h2>Informations personnelles</h2>
+                    <p>Commençons par faire connaissance.</p>
+
+                    <div class="form-group">
+                        <label for="{{ form.nom.id_for_label }}">Nom</label>
+                        {{ form.nom }}
+                        {{ form.nom.errors }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.prenom.id_for_label }}">Prénom</label>
+                        {{ form.prenom }}
+                        {{ form.prenom.errors }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.email.id_for_label }}">Adresse email</label>
+                        {{ form.email }}
+                        {{ form.email.errors }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.matricule.id_for_label }}">N° Carte étudiante</label>
+                        {{ form.matricule }}
+                        {{ form.matricule.errors }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.programme.id_for_label }}">Filière</label>
+                        {{ form.programme }}
+                        {{ form.programme.errors }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.niveau.id_for_label }}">Niveau d'études</label>
+                        {{ form.niveau }}
+                        {{ form.niveau.errors }}
+                    </div>
+
+                    <button type="button" class="register-button next-step">
+                        Continuer
+                    </button>
+
+                    <p class="register-login">
+                        Déjà un compte ?
+                        <a href="{% url 'connexion_etudiant' %}">Se connecter</a>
+                    </p>
+                </div>
+
+                <!-- ÉTAPE 2 : VÉRIFICATION -->
+                <div class="register-step" data-step="2">
+
+                    <h2>Vérification de ton statut étudiant</h2>
+                    <p>Nous devons vérifier ton appartenance à un établissement universitaire.</p>
+
+                    <div class="form-group">
+                        <label for="{{ form.photo_carte_etudiant.id_for_label }}">
+                            Carte étudiante
+                        </label>
+
+                        {{ form.photo_carte_etudiant }}
+                        {{ form.photo_carte_etudiant.errors }}
+
+                        <small>JPG ou PNG — 5 Mo maximum.</small>
+                    </div>
+
+                    <div class="privacy-notice">
+                        Ton document est confidentiel. Il sera supprimé après
+                        la validation ou le rejet de ta demande par
+                        l'administration.
+                    </div>
+
+                    <div class="form-checkbox">
+                        {{ form.acceptation_informations }}
+                        <label for="{{ form.acceptation_informations.id_for_label }}">
+                            {{ form.acceptation_informations.label }}
+                        </label>
+                        {{ form.acceptation_informations.errors }}
+                    </div>
+
+                    <div class="register-actions">
+                        <button type="button" class="register-button secondary previous-step">
+                            Retour
+                        </button>
+
+                        <button type="button" class="register-button next-step">
+                            Continuer
+                        </button>
+                    </div>
+                </div>
+
+                <!-- ÉTAPE 3 : SÉCURITÉ -->
+                <div class="register-step" data-step="3">
+
+                    <h2>Sécurise ton compte</h2>
+                    <p>Choisis un mot de passe pour protéger ton compte.</p>
+
+                    <div class="form-group">
+                        <label for="{{ form.password.id_for_label }}">Mot de passe</label>
+                        {{ form.password }}
+                        {{ form.password.errors }}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.confirmation_password.id_for_label }}">
+                            Confirmer le mot de passe
+                        </label>
+                        {{ form.confirmation_password }}
+                        {{ form.confirmation_password.errors }}
+                    </div>
+
+                    
+                    <div class="password-requirements">
+                        <p>Ton mot de passe doit contenir :</p>
+                        <ul>
+                            <li id="length-check">Au moins 8 caractères</li>
+                            <li id="uppercase-check">Une lettre majuscule</li>
+                            <li id="lowercase-check">Une lettre minuscule</li>
+                            <li id="number-check">Un chiffre</li>
+                        </ul>
+                    </div>
+
+
+                    <div class="form-checkbox">
+                        {{ form.acceptation_cgu }}
+                        <label for="{{ form.acceptation_cgu.id_for_label }}">
+                            {{ form.acceptation_cgu.label }}
+                        </label>
+                        {{ form.acceptation_cgu.errors }}
+                    </div>
+
+                    <div class="form-checkbox">
+                        {{ form.acceptation_confidentialite }}
+                        <label for="{{ form.acceptation_confidentialite.id_for_label }}">
+                            {{ form.acceptation_confidentialite.label }}
+                        </label>
+                        {{ form.acceptation_confidentialite.errors }}
+                    </div>
+
+                    <div class="register-actions">
+                        <button type="button" class="register-button secondary previous-step">
+                            Retour
+                        </button>
+
+                        <button type="submit" class="register-button">
+                            Créer mon compte
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+        </section>
+    </main>
+
+    <script src="{% static 'js/inscription.js' %}"></script>
 </body>
 </html>

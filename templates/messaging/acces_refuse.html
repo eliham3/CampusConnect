@@ -1,20 +1,42 @@
+
 {% extends "base.html" %}
 
+{% block title %}Accès refusé | CampusConnect{% endblock %}
+
 {% block content %}
+<section class="access-denied-page">
 
-<div class="container">
+    <div class="access-denied-card">
 
-    <h1>Accès refusé</h1>
+        <div class="access-denied-icon">
+            <span>!</span>
+        </div>
 
-    <p>
-        Tu ne participes pas à cette conversation
-        ou tu n'es plus autorisé à y accéder.
-    </p>
+        <span class="access-denied-eyebrow">ACCÈS RESTREINT</span>
 
-    <a href="{% url 'messaging:mes_conversations' %}">
-        Retour à mes conversations
-    </a>
+        <h1>Accès refusé</h1>
 
-</div>
+        <p class="access-denied-description">
+            Tu ne participes pas à cette conversation ou tu n'es plus
+            autorisé à y accéder.
+        </p>
 
+        <p class="access-denied-info">
+            Pour protéger la confidentialité des échanges,
+            seuls les participants actifs peuvent consulter une conversation.
+        </p>
+
+        <a href="{% url 'messaging:mes_conversations' %}"
+           class="access-denied-button">
+            Retour à mes conversations
+            <span>→</span>
+        </a>
+
+        <a href="{% url 'accueil' %}" class="access-denied-home">
+            Retour à l'accueil
+        </a>
+
+    </div>
+
+</section>
 {% endblock %}

@@ -1,30 +1,108 @@
+
 {% extends "base.html" %}
 
+{% block title %}Mes projets favoris | CampusConnect{% endblock %}
+
 {% block content %}
-<h1>Mes projets favoris</h1>
+<div class="favorite-projects-page">
+    <div class="favorite-projects-container">
 
-{% if favoris %}
-{% for favori in favoris %}
-<div>
-    <h2>{{ favori.id_projet.titre }}</h2>
+        <header class="favorite-projects-header">
+            <div>
+                <span class="favorite-projects-eyebrow">MON ESPACE PERSONNEL</span>
+                <h1>Mes projets favoris</h1>
+                <p>
+                    Retrouve ici les projets que tu as enregistrés
+                    pour les consulter plus tard.
+                </p>
+            </div>
 
-    <p>Catégorie : {{ favori.id_projet.categorie }}</p>
-    <p>Statut : {{ favori.id_projet.get_statut_display }}</p>
-    <p>Ajouté le : {{ favori.date_ajout|date:"d/m/Y" }}</p>
+            <a href="{% url 'liste_projets' %}" class="favorite-discover-button">
+                Découvrir les projets <span>→</span>
+            </a>
+        </header>
 
-    <a href="{% url 'detail_projet' favori.id_projet.id_projet %}">
-        Voir le projet
-    </a>
+        <div class="favorite-projects-summary">
+            <div class="favorite-summary-icon">♡</div>
+            <div>
+                <strong>{{ favoris|length }}</strong>
+                <span>
+                    projet{{ favoris|length|pluralize }} enregistré{{ favoris|length|pluralize }}
+                </span>
+            </div>
+        </div>
 
-    <form method="POST" action="{% url 'retirer_favori_projet' favori.id_favori_projet %}">
-        {% csrf_token %}
-        <button type="submit">Retirer des favoris</button>
-    </form>
+        {% if favoris %}
+            <div class="favorite-projects-grid">
+
+                {% for favori in favoris %}
+                    <article class="favorite-project-card">
+
+                        <div class="favorite-card-top">
+                            <span class="favorite-category">
+                                {{ favori.id_projet.categorie }}
+                            </span>
+
+                            <span class="favorite-heart">♥</span>
+                        </div>
+
+                        <h2>{{ favori.id_projet.titre }}</h2>
+
+                        <div class="favorite-project-status">
+                            <span class="favorite-status-dot"></span>
+                            {{ favori.id_projet.get_statut_display }}
+                        </div>
+
+                        <div class="favorite-card-date">
+                            <span>Ajouté à tes favoris le</span>
+                            <strong>{{ favori.date_ajout|date:"d/m/Y" }}</strong>
+                        </div>
+
+                        <div class="favorite-card-actions">
+                            <a
+                                href="{% url 'detail_projet' favori.id_projet.id_projet %}"
+                                class="favorite-view-button"
+                            >
+                                Voir le projet <span>→</span>
+                            </a>
+
+                            <form
+                                method="POST"
+                                action="{% url 'retirer_favori_projet' favori.id_favori_projet %}"
+                                onsubmit="return confirm('Retirer ce projet de tes favoris ?');"
+                            >
+                                {% csrf_token %}
+                                <button
+                                    type="submit"
+                                    class="favorite-remove-button"
+                                    aria-label="Retirer des favoris"
+                                    title="Retirer des favoris"
+                                >
+                                    ♡
+                                </button>
+                            </form>
+                        </div>
+
+                    </article>
+                {% endfor %}
+
+            </div>
+
+        {% else %}
+            <div class="favorite-projects-empty">
+                <div class="favorite-empty-icon">♡</div>
+                <h2>Ta liste est encore vide</h2>
+                <p>
+                    Tu n'as pas encore ajouté de projet à tes favoris.
+                    Parcours les projets disponibles et enregistre ceux
+                    qui t'intéressent.
+                </p>
+                <a href="{% url 'liste_projets' %}">
+                    Explorer les projets <span>→</span>
+                </a>
+            </div>
+        {% endif %}
+
+    </div>
 </div>
-<hr>
-{% endfor %}
-{% else %}
-<p>Tu n'as encore ajouté aucun projet à tes favoris.</p>
-{% endif %}
-
 {% endblock %}

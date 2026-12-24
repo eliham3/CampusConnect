@@ -1,69 +1,143 @@
+
 {% extends "base.html" %}
 
 {% block title %}Mes compétences | CampusConnect{% endblock %}
 
 {% block content %}
+<div class="competences-page">
 
-<h1>Mes compétences</h1>
+    <div class="competences-header">
+        <div>
+            <span class="competences-eyebrow">MON DÉVELOPPEMENT</span>
+            <h1>Mes compétences</h1>
+            <p>Valorisez vos connaissances et vos savoir-faire auprès de la communauté.</p>
+        </div>
+        <div class="competences-count">
+            <strong>{{ competences|length }}</strong>
+            <span>compétence{{ competences|length|pluralize }}</span>
+        </div>
+    </div>
 
-<section>
-    <h2>Ajouter une compétence à mon profil</h2>
+    <div class="competences-layout">
 
-    <form method="POST">
-        {% csrf_token %}
+        <div class="competences-main">
 
-        {{ form.as_p }}
+            <section class="competences-card">
+                <div class="competences-card-heading">
+                    <div>
+                        <span class="competences-label">AJOUTER</span>
+                        <h2>Ajouter une compétence</h2>
+                        <p>Sélectionnez une compétence du catalogue et indiquez votre niveau.</p>
+                    </div>
+                    <span class="competences-heading-icon">＋</span>
+                </div>
 
-        <button type="submit">
-            Ajouter la compétence
-        </button>
-    </form>
-</section>
+                <form method="POST" class="competences-form">
+                    {% csrf_token %}
 
+                    {% if form.non_field_errors %}
+                        <div class="competences-errors">{{ form.non_field_errors }}</div>
+                    {% endif %}
 
-<section>
-    <h2>Une compétence manque au catalogue ?</h2>
+                    <div class="competences-field">
+                        <label for="{{ form.id_competence.id_for_label }}">
+                            {{ form.id_competence.label }}
+                        </label>
+                        {{ form.id_competence }}
+                        {% for error in form.id_competence.errors %}
+                            <small class="competences-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
 
-    <p>
-        Vous souhaitez ajouter une compétence qui n'est pas encore
-        disponible sur CampusConnect ?
-    </p>
+                    <div class="competences-field">
+                        <label for="{{ form.niveau_maitrise.id_for_label }}">
+                            {{ form.niveau_maitrise.label }}
+                        </label>
+                        {{ form.niveau_maitrise }}
+                        {% for error in form.niveau_maitrise.errors %}
+                            <small class="competences-error">{{ error }}</small>
+                        {% endfor %}
+                    </div>
 
-    <a href="{% url 'proposer_competence' %}">
-        Proposer une nouvelle compétence
-    </a>
-</section>
+                    <button type="submit" class="competences-submit">
+                        Ajouter à mon profil <span>→</span>
+                    </button>
+                </form>
+            </section>
 
+            <section class="competences-card">
+                <div class="competences-card-heading">
+                    <div>
+                        <span class="competences-label">MON PROFIL</span>
+                        <h2>Compétences maîtrisées</h2>
+                        <p>Voici les compétences que vous avez ajoutées à votre profil.</p>
+                    </div>
+                </div>
 
+                {% if competences %}
+                    <div class="competences-list">
+                        {% for maitrise in competences %}
+                            <article class="competence-item">
+                                <div class="competence-item-icon">✦</div>
 
-<section>
-    <h2>Compétences maîtrisées</h2>
+                                <div class="competence-item-info">
+                                    <h3>{{ maitrise.id_competence.libelle }}</h3>
+                                    <span>{{ maitrise.get_niveau_maitrise_display }}</span>
+                                </div>
 
-    {% if competences %}
-    <ul>
-        {% for maitrise in competences %}
-        <li>
-            <strong>{{ maitrise.id_competence.libelle }}</strong>
-            — {{ maitrise.get_niveau_maitrise_display }}
+                                <div class="competence-item-actions">
+                                    <a href="{% url 'modifier_competence' maitrise.id_competence_id %}"
+                                       class="competence-edit">
+                                        Modifier
+                                    </a>
 
-            <a href="{% url 'modifier_competence' maitrise.id_competence_id %}">
-                Modifier
-            </a>
+                                    <form method="POST"
+                                          action="{% url 'supprimer_competence' maitrise.id_competence_id %}"
+                                          onsubmit="return confirm('Voulez-vous vraiment retirer cette compétence de votre profil ?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="competence-delete">
+                                            Supprimer
+                                        </button>
+                                    </form>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="competences-empty">
+                        <div class="competences-empty-icon">✦</div>
+                        <h3>Aucune compétence pour le moment</h3>
+                        <p>Ajoutez vos premières compétences pour enrichir votre profil étudiant.</p>
+                    </div>
+                {% endif %}
+            </section>
 
-            <form method="POST" action="{% url 'supprimer_competence' maitrise.id_competence_id %}"
-                style="display: inline;"
-                onsubmit="return confirm('Voulez-vous vraiment retirer cette compétence de votre profil ?');">
+        </div>
 
-                {% csrf_token %}
+        <aside class="competences-aside">
+            <div class="competences-proposal-card">
+                <div class="proposal-icon">＋</div>
+                <span class="competences-label">CONTRIBUER AU CATALOGUE</span>
+                <h2>Une compétence manque ?</h2>
+                <p>
+                    Vous ne trouvez pas une compétence dans notre catalogue ?
+                    Proposez-la à l'administration pour qu'elle puisse être étudiée.
+                </p>
+                <a href="{% url 'proposer_competence' %}" class="proposal-button">
+                    Proposer une compétence <span>→</span>
+                </a>
+            </div>
 
-                <button type="submit">Supprimer</button>
-            </form>
-        </li>
-        {% endfor %}
-    </ul>
-    {% else %}
-    <p>Vous n'avez pas encore ajouté de compétence.</p>
-    {% endif %}
-</section>
+            <div class="competences-tip">
+                <span>CONSEIL</span>
+                <p>
+                    Indiquez un niveau de maîtrise qui correspond réellement
+                    à votre expérience. Cela facilitera les collaborations
+                    et les mises en relation.
+                </p>
+            </div>
+        </aside>
 
+    </div>
+</div>
 {% endblock %}

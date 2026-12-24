@@ -1,3 +1,5 @@
+import logging
+from django.core.mail import mail_admins
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.shortcuts import render
@@ -20,12 +22,29 @@ from .models import (
     Maitriser,
     Rechercher,
 )
+from .services import envoyer_email_decision_inscription
 from django.db import transaction
 from django.utils import timezone
 from django.contrib import messages
 from django import forms
 
 
+logger = logging.getLogger(__name__)
+
+
+def envoyer_email_decision_securise(demande_id):
+    try:
+        demande = DemandeInscription.objects.select_related(
+            "id_etudiant__id_utilisateur"
+        ).get(pk=demande_id)
+
+        envoyer_email_decision_inscription(demande)
+
+    except Exception:
+        logger.exception(
+            "Erreur lors de l'envoi de l'e-mail pour la demande %s",
+            demande_id,
+        )
 @admin.register(Utilisateur)
 class UtilisateurAdmin(UserAdmin):
     ordering = ("email",)
@@ -178,6 +197,11 @@ class DemandeInscriptionAdmin(admin.ModelAdmin):
                 )
 
                 self.supprimer_photo_apres_decision(demande)
+                transaction.on_commit(
+                    lambda demande_id=demande.pk: envoyer_email_decision_securise(
+                        demande_id
+                    )
+                )
 
             nombre_acceptees += 1
 
@@ -240,6 +264,11 @@ class DemandeInscriptionAdmin(admin.ModelAdmin):
                             )
 
                             self.supprimer_photo_apres_decision(demande)
+                            transaction.on_commit(
+                                lambda demande_id=demande.pk: envoyer_email_decision_securise(
+                                    demande_id
+                                )
+                            )
 
                             nombre_refusees += 1
 

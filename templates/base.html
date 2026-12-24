@@ -7,36 +7,62 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}CampusConnect{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
 </head>
 
 <body>
 
-    <header>
-        <h1>CampusConnect</h1>
+    {% block site_header %}    
+    
+    <header class="site-header">
+        <div class="navbar">
 
-        <nav>
-            <a href="{% url 'accueil' %}">Accueil</a>
-
-            <a href="{% url 'mon_profil' %}">Mon profil</a>
-
-            {% if user.is_authenticated and user.type_compte == "ETUDIANT" %}
-            <a href="{% url 'creer_projet' %}">Publier un projet</a>
-
-            <a href="{% url 'mes_notifications' %}">
-                Notifications
-                {% if nombre_notifications_non_lues > 0 %}
-                <span class="notification-badge">
-                    {{ nombre_notifications_non_lues }}
-                </span>
-                {% endif %}
+            <a href="{% url 'accueil' %}" class="brand">
+                CampusConnect
             </a>
 
-            <a href="{% url 'mes_favoris_etudiants' %}">
-                Mes favoris
-            </a>
-            {% endif %}
-        </nav>
+            <button class="menu-toggle"
+                    type="button"
+                    aria-label="Ouvrir le menu"
+                    aria-expanded="false">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <div class="nav-menu">
+
+                <nav class="nav-links">
+                    <a href="{% url 'accueil' %}">Accueil</a>
+                    <a href="{% url 'accueil' %}#presentation">Présentation</a>
+                    <a href="{% url 'accueil' %}#fonctionnalites">Fonctionnalités</a>
+                    <a href="{% url 'accueil' %}#faq">FAQ</a>
+                    <a href="{% url 'accueil' %}#contact">Contact</a>
+                </nav>
+
+                <div class="nav-actions">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'mon_profil' %}" class="nav-login">
+                            Mon profil
+                        </a>
+                        <a href="{% url 'creer_projet' %}" class="nav-register">
+                            Publier un projet
+                        </a>
+                    {% else %}
+                        <a href="{% url 'connexion_etudiant' %}" class="nav-login">
+                            Connexion
+                        </a>
+                        <a href="{% url 'inscription_etudiant' %}" class="nav-register">
+                            Créer un compte
+                        </a>
+                    {% endif %}
+                </div>
+
+            </div>
+        </div>
     </header>
+
+    {% endblock site_header %}
 
     <main>
 
@@ -55,9 +81,61 @@
 
     </main>
 
-    <footer>
-        <p>&copy; 2026 CampusConnect - Tous droits réservés.</p>
+    {% block site_footer %}
+    <footer class="site-footer">
+        <div class="footer-container">
+
+            <div class="footer-main">
+                <div class="footer-brand">
+                    <a href="{% url 'accueil' %}" class="footer-logo">
+                        Campus<span>Connect</span>
+                    </a>
+
+                    <p>
+                        La communauté étudiante où les idées se rencontrent,
+                        les compétences se complètent et les projets prennent vie.
+                    </p>
+                </div>
+
+                <div class="footer-column">
+                    <h3>Découvrir</h3>
+                    <a href="{% url 'accueil' %}#presentation">Présentation</a>
+                    <a href="{% url 'accueil' %}#fonctionnalites">Fonctionnalités</a>
+                    <a href="{% url 'accueil' %}#comment-ca-marche">Comment ça marche ?</a>
+                    <a href="{% url 'accueil' %}#faq">FAQ</a>
+                </div>
+
+                <div class="footer-column">
+                    <h3>Mon espace</h3>
+
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'mon_profil' %}">Mon profil</a>
+                        <a href="{% url 'creer_projet' %}">Publier un projet</a>
+                    {% else %}
+                        <a href="{% url 'connexion_etudiant' %}">Connexion</a>
+                        <a href="{% url 'inscription_etudiant' %}">Créer un compte</a>
+                    {% endif %}
+                </div>
+
+                <div class="footer-column">
+                    <h3>Nous contacter</h3>
+                    <a href="{% url 'accueil' %}#contact">Formulaire de contact</a>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>
+                    &copy; {% now "Y" %} CampusConnect.
+                    Tous droits réservés.
+                </p>
+
+                <p>Conçu pour la communauté étudiante.</p>
+            </div>
+
+        </div>
     </footer>
+    {% endblock site_footer %}
+    <script src="{% static 'js/main.js' %}"></script>
 
 </body>
 

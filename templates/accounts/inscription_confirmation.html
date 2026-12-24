@@ -1,0 +1,59 @@
+
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demande envoyée | CampusConnect</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+    <main class="confirmation-container">
+        <section class="confirmation-card">
+
+            <div class="confirmation-icon">
+                ✓
+            </div>
+
+            <h1>Demande d'inscription envoyée !</h1>
+
+            <p class="confirmation-intro">
+                Félicitations ! Ta demande d'inscription à CampusConnect
+                a bien été enregistrée.
+            </p>
+
+            <div class="confirmation-info">
+                <h2>Quelle est la prochaine étape ?</h2>
+
+                <p>
+                    Notre équipe administrative va examiner les informations
+                    et la carte étudiante que tu as fournies.
+                </p>
+
+                <p>
+                    Tu recevras une confirmation lorsque ton compte aura
+                    été validé.
+                </p>
+            </div>
+
+            <div class="confirmation-notice">
+                <strong>Important :</strong>
+                ton compte restera inaccessible jusqu'à sa validation
+                par l'administration.
+            </div>
+
+            <a href="/" class="confirmation-button">
+                Retour à l'accueil
+            </a>
+
+            <p class="confirmation-footer">
+                Merci de rejoindre CampusConnect !
+            </p>
+
+        </section>
+    </main>
+
+</body>
+</html>

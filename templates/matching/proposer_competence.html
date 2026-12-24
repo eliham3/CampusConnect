@@ -1,30 +1,73 @@
+
 {% extends "base.html" %}
 
 {% block title %}Proposer une compétence | CampusConnect{% endblock %}
 
 {% block content %}
 
-<div class="container">
-    <h1>Proposer une compétence</h1>
+<section class="proposal-page">
 
-    <p>
-        Vous ne trouvez pas une compétence dans notre catalogue ?
-        Proposez-la à l'administration pour qu'elle soit ajoutée.
-    </p>
+    <div class="proposal-breadcrumb">
+        <a href="{% url 'mes_competences' %}">Mes compétences</a>
+        <span>/</span>
+        <span>Nouvelle proposition</span>
+    </div>
 
-    <form method="POST">
-        {% csrf_token %}
+    <div class="proposal-layout">
 
-        {{ form.as_p }}
+        <div class="proposal-intro">
+            <span class="proposal-eyebrow">PARTICIPER À LA COMMUNAUTÉ</span>
 
-        <button type="submit">
-            Envoyer ma proposition
-        </button>
-    </form>
+            <h1>Une compétence manque à notre catalogue ?</h1>
 
-    <a href="{% url 'mes_competences' %}">
-        Retour à mes compétences
-    </a>
-</div>
+            <p>
+                Aidez-nous à enrichir CampusConnect en proposant
+                une nouvelle compétence. Après examen par
+                l'administration, elle pourra être ajoutée au catalogue.
+            </p>
+
+            <div class="proposal-info">
+                <div class="proposal-info-icon">✦</div>
+                <div>
+                    <strong>Votre contribution compte</strong>
+                    <p>
+                        Chaque proposition permet aux étudiants
+                        de mieux présenter leurs connaissances
+                        et de trouver des collaborateurs.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="proposal-card">
+
+            <div class="proposal-card-heading">
+                <span class="proposal-icon">＋</span>
+                <div>
+                    <h2>Nouvelle compétence</h2>
+                    <p>Décrivez la compétence que vous souhaitez ajouter.</p>
+                </div>
+            </div>
+
+            <form method="POST" class="proposal-form">
+                {% csrf_token %}
+
+                {{ form.as_p }}
+
+                <button type="submit" class="proposal-submit">
+                    Envoyer ma proposition
+                    <span>→</span>
+                </button>
+            </form>
+
+            <a href="{% url 'mes_competences' %}" class="proposal-back">
+                ← Retour à mes compétences
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
 
 {% endblock %}

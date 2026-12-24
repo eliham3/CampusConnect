@@ -1,26 +1,68 @@
+
 {% extends "base.html" %}
 
 {% block title %}Modifier une compétence | CampusConnect{% endblock %}
 
 {% block content %}
 
-<h1>Modifier mon niveau de maîtrise</h1>
+<section class="edit-competence-page">
 
-<p>
-    Compétence :
-    <strong>{{ maitrise.id_competence.libelle }}</strong>
-</p>
+    <div class="edit-competence-breadcrumb">
+        <a href="{% url 'mes_competences' %}">Mes compétences</a>
+        <span>/</span>
+        <span>Modifier</span>
+    </div>
 
-<form method="POST">
-    {% csrf_token %}
+    <div class="edit-competence-container">
 
-    {{ form.as_p }}
+        <div class="edit-competence-heading">
+            <span class="edit-competence-eyebrow">MON PROFIL</span>
 
-    <button type="submit">Enregistrer les modifications</button>
-</form>
+            <h1>Mettre à jour ma compétence</h1>
 
-<a href="{% url 'mes_competences' %}">
-    Retour à mes compétences
-</a>
+            <p>
+                Votre niveau de maîtrise évolue avec votre apprentissage.
+                Pensez à maintenir votre profil à jour.
+            </p>
+        </div>
+
+        <div class="edit-competence-card">
+
+            <div class="edit-competence-current">
+                <div class="edit-competence-icon">✦</div>
+
+                <div>
+                    <span>COMPÉTENCE CONCERNÉE</span>
+                    <h2>{{ maitrise.id_competence.libelle }}</h2>
+                </div>
+            </div>
+
+            <div class="edit-competence-divider"></div>
+
+            <form method="POST" class="edit-competence-form">
+                {% csrf_token %}
+
+                <div class="edit-competence-form-title">
+                    <h3>Modifier mon niveau</h3>
+                    <p>Sélectionnez votre niveau actuel de maîtrise.</p>
+                </div>
+
+                {{ form.as_p }}
+
+                <button type="submit" class="edit-competence-submit">
+                    Enregistrer les modifications
+                    <span>→</span>
+                </button>
+            </form>
+
+            <a href="{% url 'mes_competences' %}" class="edit-competence-back">
+                ← Retour à mes compétences
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
 
 {% endblock %}

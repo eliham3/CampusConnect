@@ -1,29 +1,92 @@
+
 {% extends "base.html" %}
 
+{% block title %}Signaler une conversation | CampusConnect{% endblock %}
+
 {% block content %}
-<h1>Signaler une conversation</h1>
+<section class="report-page">
+    <div class="report-container">
 
-<p>
-    Tu souhaites signaler cette conversation à l'administration.
-</p>
+        <a href="{% url 'messaging:ouvrir_conversation' conversation.id_conversation %}"
+           class="report-back">
+            ← Retour à la conversation
+        </a>
 
-<form method="POST">
-    {% csrf_token %}
+        <div class="report-card">
 
-    <div>
-        <label for="motif">Motif du signalement</label>
-        <input type="text" id="motif" name="motif" maxlength="100" required>
+            <div class="report-icon">⚑</div>
+
+            <span class="report-eyebrow">SÉCURITÉ ET MODÉRATION</span>
+
+            <h1>Signaler une conversation</h1>
+
+            <p class="report-intro">
+                Tu souhaites signaler cette conversation à l'administration
+                de CampusConnect. Explique-nous la raison de ton signalement
+                afin que l'équipe puisse examiner la situation.
+            </p>
+
+            <div class="reported-message">
+                <span class="reported-message-label">CONVERSATION CONCERNÉE</span>
+
+                <p>
+                    {% if conversation.type_conversation == "PRIVEE" %}
+                        Conversation privée
+                    {% else %}
+                        Discussion d'équipe
+                    {% endif %}
+                </p>
+
+                <small>
+                    Créée le {{ conversation.date_creation|date:"d/m/Y à H:i" }}
+                </small>
+            </div>
+
+            <form method="POST" class="report-form">
+                {% csrf_token %}
+
+                <div class="report-field">
+                    <label for="motif">Motif du signalement</label>
+
+                    <input
+                        type="text"
+                        id="motif"
+                        name="motif"
+                        maxlength="100"
+                        placeholder="Ex. : Comportement inapproprié"
+                        required
+                    >
+                </div>
+
+                <div class="report-field">
+                    <label for="description">Description du problème</label>
+
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="5"
+                        placeholder="Décris la situation et explique pourquoi tu souhaites signaler cette conversation..."
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="report-actions">
+                    <a href="{% url 'messaging:ouvrir_conversation' conversation.id_conversation %}"
+                       class="report-cancel">
+                        Annuler
+                    </a>
+
+                    <button type="submit" class="report-submit">
+                        Envoyer le signalement
+                    </button>
+                </div>
+            </form>
+
+            <p class="report-confidentiality">
+                Ton signalement sera transmis à l'administration pour examen.
+            </p>
+
+        </div>
     </div>
-
-    <div>
-        <label for="description">Description du problème</label>
-        <textarea id="description" name="description" rows="5" required></textarea>
-    </div>
-
-    <button type="submit">Envoyer le signalement</button>
-</form>
-
-<a href="{% url 'messaging:ouvrir_conversation' conversation.id_conversation %}">
-    Retour à la conversation
-</a>
+</section>
 {% endblock %}

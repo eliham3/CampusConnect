@@ -1,48 +1,135 @@
+
 {% extends "base.html" %}
 
+{% block title %}Profil de {{ etudiant.prenom }} | CampusConnect{% endblock %}
+
 {% block content %}
-<h1>Profil étudiant</h1>
 
-<section>
-    <h2>Informations générales</h2>
+<section class="student-profile-page">
 
-    <p>Nom : {{ etudiant.nom }}</p>
-    <p>Prénom : {{ etudiant.prenom }}</p>
-</section>
+    <div class="student-profile-breadcrumb">
+        <a href="{% url 'accueil' %}">Accueil</a>
+        <span>/</span>
+        <span>Profil étudiant</span>
+    </div>
 
-<form method="POST" action="{% url 'ajouter_favori_etudiant' etudiant.id_etudiant %}">
-    {% csrf_token %}
-    <button type="submit">Ajouter aux favoris</button>
-</form>
+    <div class="student-profile-card">
 
-<p>
-    <a href="{% url 'signaler_etudiant' etudiant.id_etudiant %}">
-        Signaler ce profil
-    </a>
-</p>
+        <div class="student-profile-header">
+            <div class="student-profile-avatar">
+                {{ etudiant.prenom|first|upper }}{{ etudiant.nom|first|upper }}
+            </div>
 
-<section>
-    <h2>Informations académiques</h2>
+            <div class="student-profile-identity">
+                <span class="student-profile-eyebrow">PROFIL ÉTUDIANT</span>
 
-    <p>Programme : {{ etudiant.id_programme.libelle_programme }}</p>
-    <p>Niveau : {{ etudiant.id_niveau.libelle_niveau }}</p>
-</section>
+                <h1>{{ etudiant.prenom }} {{ etudiant.nom }}</h1>
 
-<section>
-    <h2>Compétences maîtrisées</h2>
+                <p>
+                    {{ etudiant.id_programme.libelle_programme }}
+                </p>
 
-    {% if competences %}
-    <ul>
-        {% for maitrise in competences %}
-        <li>
-            {{ maitrise.id_competence.libelle }}
-            — {{ maitrise.get_niveau_maitrise_display }}
-        </li>
-        {% endfor %}
-    </ul>
-    {% else %}
-    <p>Cet étudiant n'a pas encore renseigné ses compétences.</p>
-    {% endif %}
+                <span class="student-profile-status">
+                    <span></span>
+                    Étudiant actif
+                </span>
+            </div>
+        </div>
+
+        <div class="student-profile-actions">
+
+            <form method="POST"
+                  action="{% url 'ajouter_favori_etudiant' etudiant.id_etudiant %}">
+                {% csrf_token %}
+
+                <button type="submit" class="student-favorite-button">
+                    <span>♡</span>
+                    Ajouter aux favoris
+                </button>
+            </form>
+
+            <a href="{% url 'signaler_etudiant' etudiant.id_etudiant %}"
+               class="student-report-button">
+                Signaler ce profil
+            </a>
+
+        </div>
+
+        <div class="student-profile-divider"></div>
+
+        <div class="student-profile-section">
+            <div class="student-section-heading">
+                <span class="student-section-icon">⌑</span>
+                <div>
+                    <h2>Informations académiques</h2>
+                    <p>Le parcours universitaire de cet étudiant.</p>
+                </div>
+            </div>
+
+            <div class="student-academic-grid">
+
+                <div class="student-academic-item">
+                    <span>PROGRAMME</span>
+                    <strong>{{ etudiant.id_programme.libelle_programme }}</strong>
+                </div>
+
+                <div class="student-academic-item">
+                    <span>NIVEAU D'ÉTUDES</span>
+                    <strong>{{ etudiant.id_niveau.libelle_niveau }}</strong>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="student-profile-divider"></div>
+
+        <div class="student-profile-section">
+
+            <div class="student-section-heading">
+                <span class="student-section-icon">✦</span>
+                <div>
+                    <h2>Compétences maîtrisées</h2>
+                    <p>Les domaines dans lesquels cet étudiant possède des connaissances.</p>
+                </div>
+            </div>
+
+            {% if competences %}
+
+                <div class="student-skills-list">
+
+                    {% for maitrise in competences %}
+
+                        <div class="student-skill-item">
+                            <div class="student-skill-name">
+                                <span class="student-skill-dot"></span>
+                                <strong>{{ maitrise.id_competence.libelle }}</strong>
+                            </div>
+
+                            <span class="student-skill-level">
+                                {{ maitrise.get_niveau_maitrise_display }}
+                            </span>
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="student-empty-skills">
+                    <span>✦</span>
+                    <p>
+                        Cet étudiant n'a pas encore renseigné
+                        ses compétences.
+                    </p>
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
 </section>
 
 {% endblock %}

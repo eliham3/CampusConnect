@@ -1,40 +1,105 @@
+
 {% extends "base.html" %}
 
+{% block title %}Signaler un étudiant | CampusConnect{% endblock %}
+
 {% block content %}
-<div class="container">
 
-    <h1>Signaler un étudiant</h1>
+<section class="report-student-page">
 
-    <p>
-        Vous souhaitez signaler le profil de
-        <strong>{{ etudiant }}</strong>.
-    </p>
+    <div class="report-student-breadcrumb">
+        <a href="{% url 'accueil' %}">Accueil</a>
+        <span>/</span>
+        <a href="{% url 'profil_etudiant' etudiant.id_etudiant %}">Profil étudiant</a>
+        <span>/</span>
+        <span>Signalement</span>
+    </div>
 
-    <p>
-        Expliquez à l'administration la raison de votre signalement.
-    </p>
+    <div class="report-student-container">
 
-    <form method="POST">
-        {% csrf_token %}
+        <div class="report-student-intro">
+            <div class="report-student-icon">!</div>
 
-        <div>
-            <label for="motif">Motif du signalement</label>
-            <input type="text" id="motif" name="motif" maxlength="100" required>
+            <span class="report-student-eyebrow">SÉCURITÉ DE LA COMMUNAUTÉ</span>
+
+            <h1>Signaler un profil</h1>
+
+            <p>
+                Vous souhaitez signaler le profil de
+                <strong>{{ etudiant }}</strong>.
+            </p>
+
+            <p>
+                Votre signalement sera transmis à l'administration
+                de CampusConnect pour examen.
+            </p>
         </div>
 
-        <div>
-            <label for="description">Description</label>
-            <textarea id="description" name="description" rows="5" required></textarea>
+        <div class="report-student-card">
+
+            <div class="report-student-card-heading">
+                <h2>Décrire le problème</h2>
+                <p>
+                    Fournissez suffisamment d'informations pour
+                    permettre à l'administration de comprendre la situation.
+                </p>
+            </div>
+
+            <form method="POST" class="report-student-form">
+                {% csrf_token %}
+
+                <div class="report-form-group">
+                    <label for="motif">Motif du signalement</label>
+
+                    <input
+                        type="text"
+                        id="motif"
+                        name="motif"
+                        maxlength="100"
+                        placeholder="Ex. : Informations inappropriées"
+                        required
+                    >
+
+                    <span>100 caractères maximum.</span>
+                </div>
+
+                <div class="report-form-group">
+                    <label for="description">Description détaillée</label>
+
+                    <textarea
+                        id="description"
+                        name="description"
+                        rows="6"
+                        placeholder="Expliquez précisément la raison de votre signalement..."
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="report-student-notice">
+                    <span>ⓘ</span>
+                    <p>
+                        Les informations transmises seront examinées
+                        par l'administration. Veillez à fournir
+                        des informations exactes.
+                    </p>
+                </div>
+
+                <button type="submit" class="report-student-submit">
+                    Envoyer le signalement
+                    <span>→</span>
+                </button>
+
+            </form>
+
+            <a href="{% url 'profil_etudiant' etudiant.id_etudiant %}"
+               class="report-student-back">
+                ← Annuler et retourner au profil
+            </a>
+
         </div>
 
-        <button type="submit">
-            Envoyer le signalement
-        </button>
-    </form>
+    </div>
 
-    <a href="{% url 'profil_etudiant' etudiant.id_etudiant %}">
-        Retour au profil
-    </a>
+</section>
 
-</div>
 {% endblock %}

@@ -1,60 +1,155 @@
+
 {% extends "base.html" %}
 
+{% block title %}Trouver un accompagnateur | CampusConnect{% endblock %}
+
 {% block content %}
-<h1>Rechercher un accompagnateur</h1>
 
-<form method="GET">
-    {{ form.as_p }}
+<section class="mentors-page">
 
-    <button type="submit">Rechercher</button>
-    <a href="{% url 'mentoring:liste_accompagnateurs' %}">
-        Réinitialiser
-    </a>
-</form>
-
-{% if profils %}
-<div>
-    {% for profil in profils %}
-    <article>
-        <h2>
-            {{ profil.id_etudiant.prenom }}
-            {{ profil.id_etudiant.nom }}
-        </h2>
-
+    <div class="mentors-heading">
+        <span class="mentors-eyebrow">APPRENDRE ENSEMBLE</span>
+        <h1>Trouvez votre accompagnateur</h1>
         <p>
-            <strong>Type :</strong>
-            {{ profil.get_type_accompagnement_display }}
+            Besoin d'aide pour progresser ? Découvrez les étudiants
+            qui proposent de partager leurs connaissances et leur expérience.
         </p>
+    </div>
 
-        <p>
-            <strong>Programme :</strong>
-            {{ profil.id_etudiant.id_programme }}
-        </p>
+    <div class="mentors-search-card">
+        <div class="mentors-search-heading">
+            <span class="mentors-search-icon">⌕</span>
+            <div>
+                <h2>Affiner votre recherche</h2>
+                <p>Identifiez le type d'accompagnement qui vous convient.</p>
+            </div>
+        </div>
 
-        <p>
-            <strong>Niveau :</strong>
-            {{ profil.id_etudiant.id_niveau }}
-        </p>
+        <form method="GET" class="mentors-search-form">
 
-        <p>
-            <strong>Présentation :</strong>
-            {{ profil.presentation|default:"Aucune présentation renseignée." }}
-        </p>
+            <div class="mentors-filters">
+                {% for field in form %}
+                <div class="mentors-filter-field">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.errors %}
+                        {{ field.errors }}
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
 
-        <p>
-            <strong>Capacité maximale :</strong>
-            {{ profil.capacite_max }} étudiant(s)
-        </p>
+            <div class="mentors-search-actions">
+                <button type="submit" class="mentors-search-button">
+                    Rechercher
+                    <span>→</span>
+                </button>
 
-        <a href="{% url 'mentoring:envoyer_demande_accompagnement' profil.id_profil_accompagnement %}">
-            Demander un accompagnement
-        </a>
-    </article>
+                <a href="{% url 'mentoring:liste_accompagnateurs' %}"
+                   class="mentors-reset-button">
+                    Réinitialiser
+                </a>
+            </div>
 
-    <hr>
-    {% endfor %}
-</div>
-{% else %}
-<p>Aucun accompagnateur n'est disponible pour le moment.</p>
-{% endif %}
+        </form>
+    </div>
+
+    <div class="mentors-results-heading">
+        <div>
+            <span class="mentors-eyebrow">LES PROFILS DISPONIBLES</span>
+            <h2>Nos accompagnateurs</h2>
+        </div>
+
+        <span class="mentors-results-count">
+            {{ profils|length }} profil{{ profils|length|pluralize }}
+        </span>
+    </div>
+
+    {% if profils %}
+
+        <div class="mentors-grid">
+
+            {% for profil in profils %}
+
+            <article class="mentor-card">
+
+                <div class="mentor-card-top">
+                    <div class="mentor-avatar">
+                        {{ profil.id_etudiant.prenom|first|upper }}{{ profil.id_etudiant.nom|first|upper }}
+                    </div>
+
+                    <span class="mentor-availability">
+                        <span></span>
+                        Disponible
+                    </span>
+                </div>
+
+                <div class="mentor-identity">
+                    <h3>
+                        {{ profil.id_etudiant.prenom }}
+                        {{ profil.id_etudiant.nom }}
+                    </h3>
+
+                    <span class="mentor-type">
+                        {{ profil.get_type_accompagnement_display }}
+                    </span>
+                </div>
+
+                <div class="mentor-academic-info">
+
+                    <div>
+                        <span>PROGRAMME</span>
+                        <strong>{{ profil.id_etudiant.id_programme }}</strong>
+                    </div>
+
+                    <div>
+                        <span>NIVEAU</span>
+                        <strong>{{ profil.id_etudiant.id_niveau }}</strong>
+                    </div>
+
+                </div>
+
+                <div class="mentor-presentation">
+                    <span>À PROPOS</span>
+                    <p>
+                        {{ profil.presentation|default:"Aucune présentation renseignée."|truncatewords:30 }}
+                    </p>
+                </div>
+
+                <div class="mentor-capacity">
+                    <span>Capacité maximale</span>
+                    <strong>{{ profil.capacite_max }} étudiant{{ profil.capacite_max|pluralize }}</strong>
+                </div>
+
+                <a href="{% url 'mentoring:envoyer_demande_accompagnement' profil.id_profil_accompagnement %}"
+                   class="mentor-request-button">
+                    Demander un accompagnement
+                    <span>→</span>
+                </a>
+
+            </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="mentors-empty">
+            <span>⌕</span>
+            <h2>Aucun accompagnateur trouvé</h2>
+            <p>
+                Aucun profil ne correspond à votre recherche pour le moment.
+                Essayez de modifier vos filtres ou revenez plus tard.
+            </p>
+
+            <a href="{% url 'mentoring:liste_accompagnateurs' %}">
+                Voir tous les accompagnateurs
+            </a>
+        </div>
+
+    {% endif %}
+
+</section>
+
 {% endblock %}

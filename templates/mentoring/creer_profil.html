@@ -1,13 +1,130 @@
+
 {% extends "base.html" %}
 
 {% block content %}
-<h1>Créer mon profil d'accompagnement</h1>
+<div class="create-mentor-page">
 
-<form method="POST">
-    {% csrf_token %}
+    <div class="create-mentor-heading">
+        <a href="{% url 'mentoring:liste_accompagnateurs' %}" class="create-mentor-back">
+            ← Retour aux accompagnateurs
+        </a>
 
-    {{ form.as_p }}
+        <span class="create-mentor-eyebrow">ESPACE ACCOMPAGNATEUR</span>
+        <h1>Partage tes connaissances</h1>
+        <p>Crée ton profil et aide d'autres étudiants à progresser dans leur parcours universitaire.</p>
+    </div>
 
-    <button type="submit">Créer mon profil</button>
-</form>
+    <div class="create-mentor-layout">
+
+        <aside class="create-mentor-intro">
+            <div class="create-mentor-icon">✦</div>
+
+            <span class="create-mentor-label">DEVENIR ACCOMPAGNATEUR</span>
+            <h2>Ton expérience peut faire la différence.</h2>
+
+            <p>
+                En proposant un accompagnement, tu peux transmettre tes connaissances,
+                partager tes méthodes de travail et contribuer à la réussite d'autres étudiants.
+            </p>
+
+            <div class="create-mentor-benefits">
+                <div class="create-mentor-benefit">
+                    <span>01</span>
+                    <div>
+                        <strong>Transmets ton savoir</strong>
+                        <p>Partage les compétences que tu maîtrises.</p>
+                    </div>
+                </div>
+
+                <div class="create-mentor-benefit">
+                    <span>02</span>
+                    <div>
+                        <strong>Organise ton accompagnement</strong>
+                        <p>Définis le nombre d'étudiants que tu peux suivre.</p>
+                    </div>
+                </div>
+
+                <div class="create-mentor-benefit">
+                    <span>03</span>
+                    <div>
+                        <strong>Fais évoluer la communauté</strong>
+                        <p>Contribue à l'entraide entre étudiants.</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <section class="create-mentor-form-card">
+
+            <div class="create-mentor-form-heading">
+                <span class="create-mentor-step">CRÉATION DU PROFIL</span>
+                <h2>Présente ton accompagnement</h2>
+                <p>Complète les informations suivantes pour créer ton profil.</p>
+            </div>
+
+            <form method="POST" class="create-mentor-form">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="create-mentor-errors">
+                        {{ form.non_field_errors }}
+                    </div>
+                {% endif %}
+
+                <div class="create-mentor-field">
+                    {{ form.type_accompagnement.label_tag }}
+                    {{ form.type_accompagnement }}
+
+                    {% for error in form.type_accompagnement.errors %}
+                        <span class="create-mentor-error">{{ error }}</span>
+                    {% endfor %}
+                </div>
+
+                <div class="create-mentor-field">
+                    {{ form.presentation.label_tag }}
+                    <p class="create-mentor-help">
+                        Présente les matières ou compétences que tu peux enseigner.
+                    </p>
+                    {{ form.presentation }}
+
+                    {% for error in form.presentation.errors %}
+                        <span class="create-mentor-error">{{ error }}</span>
+                    {% endfor %}
+                </div>
+
+                <div class="create-mentor-field">
+                    {{ form.capacite_max.label_tag }}
+                    <p class="create-mentor-help">
+                        Indique le nombre maximum d'étudiants que tu peux accompagner simultanément.
+                    </p>
+                    {{ form.capacite_max }}
+
+                    {% for error in form.capacite_max.errors %}
+                        <span class="create-mentor-error">{{ error }}</span>
+                    {% endfor %}
+                </div>
+
+                <div class="create-mentor-notice">
+                    <span>ⓘ</span>
+                    <p>
+                        Ton profil sera créé avec le statut actif. Tu pourras ensuite
+                        gérer sa disponibilité depuis ton espace accompagnateur.
+                    </p>
+                </div>
+
+                <div class="create-mentor-actions">
+                    <a href="{% url 'mentoring:liste_accompagnateurs' %}" class="create-mentor-cancel">
+                        Annuler
+                    </a>
+
+                    <button type="submit" class="create-mentor-submit">
+                        Créer mon profil
+                        <span>→</span>
+                    </button>
+                </div>
+            </form>
+
+        </section>
+    </div>
+</div>
 {% endblock %}

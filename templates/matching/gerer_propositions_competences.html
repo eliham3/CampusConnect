@@ -1,84 +1,126 @@
+
 {% extends "base.html" %}
 
 {% block title %}Gestion des propositions | CampusConnect{% endblock %}
 
 {% block content %}
 
-<div class="container">
+<section class="admin-proposals-page">
 
-    <h1>Gestion des propositions de compétences</h1>
-
-    <p>
-        Consultez les compétences proposées par les étudiants
-        et décidez de les accepter ou de les refuser.
-    </p>
-
-    {% if propositions %}
-
-    {% for proposition in propositions %}
-
-    <div class="proposition-card">
-
-        <h3>{{ proposition.libelle_propose }}</h3>
-
+    <div class="admin-proposals-heading">
+        <span class="admin-proposals-eyebrow">ESPACE ADMINISTRATION</span>
+        <h1>Propositions de compétences</h1>
         <p>
-            <strong>Étudiant :</strong>
-            {{ proposition.id_etudiant }}
+            Examinez les nouvelles compétences proposées par les étudiants
+            et enrichissez le catalogue de CampusConnect.
         </p>
+    </div>
 
-        <p>
-            <strong>Date de proposition :</strong>
-            {{ proposition.date_proposition|date:"d/m/Y à H:i" }}
-        </p>
+    <div class="admin-proposals-summary">
+        <div>
+            <span class="admin-proposals-summary-label">EN ATTENTE DE VALIDATION</span>
+            <strong>{{ propositions|length }}</strong>
+            <p>Proposition{{ propositions|length|pluralize }} à examiner</p>
+        </div>
+        <span class="admin-proposals-summary-icon">✦</span>
+    </div>
 
-        <p>
-            <strong>Description :</strong>
-            {{ proposition.description|default:"Aucune description fournie." }}
-        </p>
+    <div class="admin-proposals-list">
 
-        <p>
-            <strong>Statut :</strong>
-            {{ proposition.get_statut_proposition_display }}
-        </p>
+        {% if propositions %}
 
-        <hr>
+            {% for proposition in propositions %}
 
-        <p><strong>Accepter cette proposition</strong></p>
+                <article class="admin-proposal-card">
 
-        <form method="POST" action="{% url 'accepter_proposition_competence' proposition.id_proposition %}">
+                    <div class="admin-proposal-card-header">
+                        <div>
+                            <span class="admin-proposal-label">NOUVELLE PROPOSITION</span>
+                            <h2>{{ proposition.libelle_propose }}</h2>
+                        </div>
 
-            {% csrf_token %}
+                        <span class="admin-proposal-status">
+                            En attente
+                        </span>
+                    </div>
 
-            {{ form.as_p }}
+                    <div class="admin-proposal-meta">
 
-            <button type="submit">
-                Accepter
-            </button>
+                        <div>
+                            <span>PROPOSÉE PAR</span>
+                            <strong>{{ proposition.id_etudiant }}</strong>
+                        </div>
 
-        </form>
+                        <div>
+                            <span>DATE DE PROPOSITION</span>
+                            <strong>{{ proposition.date_proposition|date:"d/m/Y à H:i" }}</strong>
+                        </div>
 
-        <form method="POST" action="{% url 'refuser_proposition_competence' proposition.id_proposition %}">
+                    </div>
 
-            {% csrf_token %}
+                    <div class="admin-proposal-description">
+                        <span>DESCRIPTION</span>
+                        <p>
+                            {{ proposition.description|default:"Aucune description fournie." }}
+                        </p>
+                    </div>
 
-            <button type="submit">
-                Refuser
-            </button>
+                    <div class="admin-proposal-actions">
 
-        </form>
+                        <form method="POST"
+                              action="{% url 'accepter_proposition_competence' proposition.id_proposition %}"
+                              class="admin-proposal-accept-form">
+
+                            {% csrf_token %}
+
+                            <div class="admin-proposal-category">
+                                {{ form.categorie.label_tag }}
+                                {{ form.categorie }}
+                                {% if form.categorie.errors %}
+                                    {{ form.categorie.errors }}
+                                {% endif %}
+                            </div>
+
+                            <button type="submit" class="admin-proposal-accept">
+                                <span>✓</span>
+                                Accepter la proposition
+                            </button>
+
+                        </form>
+
+                        <form method="POST"
+                              action="{% url 'refuser_proposition_competence' proposition.id_proposition %}"
+                              onsubmit="return confirm('Voulez-vous vraiment refuser cette proposition ?');">
+
+                            {% csrf_token %}
+
+                            <button type="submit" class="admin-proposal-refuse">
+                                Refuser
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </article>
+
+            {% endfor %}
+
+        {% else %}
+
+            <div class="admin-proposals-empty">
+                <span>✓</span>
+                <h2>Aucune proposition en attente</h2>
+                <p>
+                    Toutes les propositions ont été traitées.
+                    Les nouvelles propositions apparaîtront ici.
+                </p>
+            </div>
+
+        {% endif %}
 
     </div>
 
-    <hr>
-
-    {% endfor %}
-
-    {% else %}
-
-    <p>Aucune proposition de compétence en attente.</p>
-
-    {% endif %}
-
-</div>
+</section>
 
 {% endblock %}

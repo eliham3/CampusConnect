@@ -1,41 +1,106 @@
+
 {% extends "base.html" %}
+
+{% block title %}Mes conversations | CampusConnect{% endblock %}
 
 {% block content %}
 
-<div class="container">
-    <h1>Mes conversations</h1>
+<section class="messaging-page">
+    <div class="messaging-container">
 
-    {% if conversations %}
-    <div class="conversations-list">
+        <header class="messaging-header">
+            <div>
+                <span class="messaging-eyebrow">ESPACE D'ÉCHANGE</span>
+                <h1>Mes conversations</h1>
+                <p>
+                    Retrouve tes discussions et échange avec les membres
+                    de la communauté CampusConnect.
+                </p>
+            </div>
 
-        {% for conversation in conversations %}
-        <div class="conversation-card">
+            <div class="messaging-count">
+                <span>{{ conversations|length }}</span>
+                <small>conversation{{ conversations|length|pluralize }}</small>
+            </div>
+        </header>
 
-            <h3>
-                {% if conversation.type_conversation == "PRIVEE" %}
-                Conversation privée
-                {% else %}
-                Discussion d'équipe
-                {% endif %}
-            </h3>
+        <div class="conversations-section">
 
-            <p>
-                Créée le :
-                {{ conversation.date_creation|date:"d/m/Y à H:i" }}
-            </p>
+            {% if conversations %}
+                <div class="conversations-grid">
 
-            <a href="{% url 'messaging:ouvrir_conversation' conversation.id_conversation %}">
-                Ouvrir la conversation
-            </a>
+                    {% for conversation in conversations %}
+                        <article class="conversation-card">
+
+                            <div class="conversation-card-top">
+                                <div class="conversation-avatar">
+                                    {% if conversation.type_conversation == "PRIVEE" %}
+                                        <span>↗</span>
+                                    {% else %}
+                                        <span>♧</span>
+                                    {% endif %}
+                                </div>
+
+                                <span class="conversation-type">
+                                    {% if conversation.type_conversation == "PRIVEE" %}
+                                        Privée
+                                    {% else %}
+                                        Équipe
+                                    {% endif %}
+                                </span>
+                            </div>
+
+                            <div class="conversation-card-content">
+                                <h2>
+                                    {% if conversation.type_conversation == "PRIVEE" %}
+                                        Conversation privée
+                                    {% else %}
+                                        Discussion d'équipe
+                                    {% endif %}
+                                </h2>
+
+                                <p>
+                                    {% if conversation.type_conversation == "PRIVEE" %}
+                                        Échange individuel avec un autre étudiant.
+                                    {% else %}
+                                        Espace de discussion entre les membres d'une équipe.
+                                    {% endif %}
+                                </p>
+                            </div>
+
+                            <div class="conversation-card-footer">
+                                <span>
+                                    Créée le
+                                    {{ conversation.date_creation|date:"d/m/Y" }}
+                                </span>
+
+                                <a href="{% url 'messaging:ouvrir_conversation' conversation.id_conversation %}">
+                                    Ouvrir
+                                    <span>→</span>
+                                </a>
+                            </div>
+
+                        </article>
+                    {% endfor %}
+
+                </div>
+
+            {% else %}
+
+                <div class="conversations-empty">
+                    <div class="conversations-empty-icon">✉</div>
+                    <h2>Aucune conversation pour le moment</h2>
+                    <p>
+                        Tes discussions apparaîtront ici dès que tu
+                        participeras à une conversation.
+                    </p>
+                </div>
+
+            {% endif %}
 
         </div>
-        {% endfor %}
 
     </div>
-
-    {% else %}
-    <p>Tu n'as aucune conversation pour le moment.</p>
-    {% endif %}
-</div>
+</section>
 
 {% endblock %}

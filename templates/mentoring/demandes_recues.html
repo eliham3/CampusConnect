@@ -1,88 +1,136 @@
+
 {% extends "base.html" %}
 
 {% block content %}
+<div class="received-requests-page">
 
-<h1>Demandes d'accompagnement reçues</h1>
+    <div class="received-requests-heading">
+        <span class="received-requests-eyebrow">ESPACE ACCOMPAGNATEUR</span>
+        <h1>Demandes reçues</h1>
+        <p>Consulte les demandes des étudiants et décide des accompagnements que tu souhaites prendre en charge.</p>
+    </div>
 
-{% if demandes %}
+    {% if demandes %}
 
-{% for demande in demandes %}
+        <div class="received-requests-list">
 
-<div>
-    <h2>
-        Demande de {{ demande.id_etudiant.prenom }}
-        {{ demande.id_etudiant.nom }}
-    </h2>
+            {% for demande in demandes %}
 
-    <p>
-        <strong>Date de la demande :</strong>
-        {{ demande.date_demande|date:"d/m/Y à H:i" }}
-    </p>
+                <article class="received-request-card">
 
-    <p>
-        <strong>Objectifs :</strong>
-        {{ demande.objectifs }}
-    </p>
+                    <div class="received-request-top">
+                        <div class="received-request-student">
+                            <div class="received-request-avatar">
+                                {{ demande.id_etudiant.prenom|first|upper }}
+                            </div>
 
-    <p>
-        <strong>Compétences concernées :</strong>
-    </p>
+                            <div>
+                                <span class="received-request-label">DEMANDE D'ACCOMPAGNEMENT</span>
+                                <h2>
+                                    {{ demande.id_etudiant.prenom }}
+                                    {{ demande.id_etudiant.nom }}
+                                </h2>
+                            </div>
+                        </div>
 
-    <ul>
-        {% for relation in demande.concerner_set.all %}
-        <li>{{ relation.id_competence.libelle }}</li>
-        {% empty %}
-        <li>Aucune compétence précisée.</li>
-        {% endfor %}
-    </ul>
+                        <span class="received-request-status
+                            {% if demande.statut_demande == 'EN_ATTENTE' %}status-pending
+                            {% else %}status-other{% endif %}">
+                            {{ demande.get_statut_demande_display }}
+                        </span>
+                    </div>
 
-    <p>
-        <strong>Statut :</strong>
-        {{ demande.get_statut_demande_display }}
-    </p>
+                    <div class="received-request-dates">
+                        <div>
+                            <span>Demande envoyée</span>
+                            <strong>{{ demande.date_demande|date:"d/m/Y à H:i" }}</strong>
+                        </div>
 
-    {% if demande.statut_demande == "EN_ATTENTE" %}
+                        <div>
+                            <span>Date d'expiration</span>
+                            <strong>{{ demande.date_expiration|date:"d/m/Y à H:i" }}</strong>
+                        </div>
+                    </div>
 
-    <form method="POST" action="{% url 'mentoring:traiter_demande' demande.id_demande_accompagnement %}">
-        {% csrf_token %}
+                    <div class="received-request-section">
+                        <h3>Objectifs de l'étudiant</h3>
+                        <p>{{ demande.objectifs|default:"Aucun objectif renseigné." }}</p>
+                    </div>
 
-        <p><strong>Choisir une action :</strong></p>
+                    <div class="received-request-section">
+                        <h3>Compétences concernées</h3>
 
-        <label for="modalite_{{ demande.id_demande_accompagnement }}">
-            Modalité de l'accompagnement :
-        </label>
+                        <div class="received-request-skills">
+                            {% for relation in demande.concerner_set.all %}
+                                <span>{{ relation.id_competence.libelle }}</span>
+                            {% empty %}
+                                <p>Aucune compétence précisée.</p>
+                            {% endfor %}
+                        </div>
+                    </div>
 
-        <select name="modalite" id="modalite_{{ demande.id_demande_accompagnement }}">
-            <option value="PRESENTIEL">Présentiel</option>
-            <option value="DISTANCIEL">Distanciel</option>
-            <option value="HYBRIDE">Hybride</option>
-        </select>
+                    {% if demande.statut_demande == "EN_ATTENTE" %}
 
-        <button type="submit" name="action" value="ACCEPTER">
-            Accepter
-        </button>
+                        <div class="received-request-response">
+                            <h3>Traiter cette demande</h3>
+                            <p>Si tu acceptes, choisis la modalité de l'accompagnement.</p>
 
-        <button type="submit" name="action" value="REFUSER">
-            Refuser
-        </button>
-    </form>
+                            <form method="POST"
+                                  action="{% url 'mentoring:traiter_demande' demande.id_demande_accompagnement %}"
+                                  class="received-request-form">
+
+                                {% csrf_token %}
+
+                                <div class="received-request-modality">
+                                    <label for="modalite_{{ demande.id_demande_accompagnement }}">
+                                        Modalité de l'accompagnement
+                                    </label>
+
+                                    <select name="modalite"
+                                            id="modalite_{{ demande.id_demande_accompagnement }}">
+                                        <option value="PRESENTIEL">Présentiel</option>
+                                        <option value="DISTANCIEL">Distanciel</option>
+                                        <option value="HYBRIDE">Hybride</option>
+                                    </select>
+                                </div>
+
+                                <div class="received-request-actions">
+                                    <button type="submit"
+                                            name="action"
+                                            value="REFUSER"
+                                            class="received-request-refuse">
+                                        Refuser
+                                    </button>
+
+                                    <button type="submit"
+                                            name="action"
+                                            value="ACCEPTER"
+                                            class="received-request-accept">
+                                        Accepter la demande
+                                        <span>→</span>
+                                    </button>
+                                </div>
+
+                            </form>
+                        </div>
+
+                    {% endif %}
+
+                </article>
+
+            {% endfor %}
+
+        </div>
+
+    {% else %}
+
+        <div class="received-requests-empty">
+            <div class="received-requests-empty-icon">✦</div>
+            <h2>Aucune demande reçue</h2>
+            <p>Tu n'as reçu aucune demande d'accompagnement pour le moment.</p>
+        </div>
 
     {% endif %}
 
-    <p>
-        <strong>Date d'expiration :</strong>
-        {{ demande.date_expiration|date:"d/m/Y à H:i" }}
-    </p>
 </div>
-
-<hr>
-
-{% endfor %}
-
-{% else %}
-
-<p>Tu n'as reçu aucune demande d'accompagnement pour le moment.</p>
-
-{% endif %}
-
 {% endblock %}

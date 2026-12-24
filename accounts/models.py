@@ -1,5 +1,6 @@
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db import transaction
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.contrib.auth.base_user import BaseUserManager
 
@@ -187,6 +188,10 @@ class DemandeInscription(models.Model):
     id_demande = models.BigAutoField(primary_key=True, db_column="id_demande")
     photo_carte_etudiant = models.CharField(max_length=500)
     date_demande = models.DateTimeField()
+    cgu_acceptee = models.BooleanField(default=False)
+    politique_confidentialite_acceptee = models.BooleanField(default=False)
+    informations_exactes_confirmees = models.BooleanField(default=False)
+    date_consentement = models.DateTimeField(null=True, blank=True)
     statut_demande = models.CharField(
         max_length=30,
         choices=[
@@ -201,6 +206,15 @@ class DemandeInscription(models.Model):
 
     id_etudiant = models.ForeignKey(
         Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+    )
+    etudiant_en_attente = models.ForeignKey(
+        Etudiant,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+        unique=True,
+        editable=False,
     )
     class Meta:
         db_table = "demande_inscription"
@@ -227,6 +241,40 @@ class DemandeInscription(models.Model):
             raise ValidationError(
                 "Cet étudiant possède déjà une demande d'inscription en attente."
             )
+
+        if self.statut_demande == "EN_ATTENTE":
+            if not self.cgu_acceptee:
+                raise ValidationError("Les CGU doivent être acceptées.")
+
+            if not self.politique_confidentialite_acceptee:
+                raise ValidationError(
+                    "La politique de confidentialité doit être acceptée."
+                )
+
+            if not self.informations_exactes_confirmees:
+                raise ValidationError(
+                    "La confirmation des informations est obligatoire."
+                )
+
+            if not self.date_consentement:
+                raise ValidationError(
+                    "La date du consentement est obligatoire."
+                )
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            Etudiant.objects.select_for_update().get(
+                pk=self.id_etudiant_id
+            )
+
+            self.clean()
+
+            if self.statut_demande == "EN_ATTENTE":
+                self.etudiant_en_attente_id = self.id_etudiant_id
+            else:
+                self.etudiant_en_attente = None
+
+            super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Demande {self.id_demande} - {self.id_etudiant}"

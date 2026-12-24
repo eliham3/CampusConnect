@@ -1,85 +1,124 @@
+
 {% extends "base.html" %}
 
 {% block title %}Projets collaboratifs | CampusConnect{% endblock %}
 
 {% block content %}
+<section class="projects-page">
 
-<h2>Projets collaboratifs</h2>
+    <header class="projects-header">
+        <div>
+            <span class="projects-eyebrow">COLLABORATION ÉTUDIANTE</span>
+            <h1>Projets collaboratifs</h1>
+            <p>Découvre les initiatives des étudiants et trouve un projet auquel apporter tes compétences.</p>
+        </div>
 
-<p>Découvrez les projets proposés par les étudiants et trouvez ceux auxquels vous souhaitez participer.</p>
-
-{% if user.is_authenticated and user.type_compte == "ETUDIANT" %}
-<p>
-    <a href="{% url 'creer_projet' %}">
-        + Créer un projet
-    </a>
-</p>
-{% endif %}
-
-{% if projets %}
-
-<div class="liste-projets">
-
-    {% for projet in projets %}
-
-    <article class="carte-projet">
-
-        <h3>{{ projet.titre }}</h3>
-
-        <p>
-            <strong>Créateur :</strong>
-            {{ projet.id_etudiant.prenom }} {{ projet.id_etudiant.nom }}
-        </p>
-
-        <p>
-            <strong>Membres :</strong>
-            {{ projet.nombre_membres }} / {{ projet.taille_equipe_max }}
-        </p>
-
-        <p>
-            <strong>Compétences recherchées :</strong>
-            {% for element in projet.rechercherprojetcompetence_set.all %}
-            {{ element.id_competence.libelle }}{% if not forloop.last %}, {% endif %}
-            {% empty %}
-            Aucune compétence précisée.
-            {% endfor %}
-        </p>
-
-        <p><strong>Catégorie :</strong> {{ projet.categorie }}</p>
-
-        <p>{{ projet.description|truncatewords:30 }}</p>
-
-        <p>
-            <strong>Modalité :</strong>
-            {{ projet.get_modalite_display }}
-        </p>
-
-        <p>
-            <strong>Statut :</strong>
-            {{ projet.get_statut_display }}
-        </p>
-
-        <p>
-            <strong>Publié le :</strong>
-            {{ projet.date_publication|date:"d/m/Y" }}
-        </p>
-
-        <a href="{% url 'detail_projet' projet.id_projet %}">
-            Voir le projet
+        {% if user.is_authenticated and user.type_compte == "ETUDIANT" %}
+        <a href="{% url 'creer_projet' %}" class="projects-create-btn">
+            <span>＋</span> Créer un projet
         </a>
+        {% endif %}
+    </header>
 
-    </article>
+    <div class="projects-section-heading">
+        <div>
+            <h2>Explorer les projets</h2>
+            <p>Les projets publiés par la communauté CampusConnect.</p>
+        </div>
+        {% if projets %}
+        <span class="projects-count">{{ projets|length }} projet{{ projets|length|pluralize }}</span>
+        {% endif %}
+    </div>
 
-    <hr>
+    {% if projets %}
+    <div class="projects-grid">
 
-    {% endfor %}
+        {% for projet in projets %}
+        <article class="project-card">
 
-</div>
+            <div class="project-card-top">
+                <span class="project-category">{{ projet.categorie }}</span>
 
-{% else %}
+                <span class="project-status
+                    {% if projet.statut == 'RECRUTEMENT' %}status-recruitment
+                    {% elif projet.statut == 'EN_COURS' %}status-progress
+                    {% elif projet.statut == 'TERMINE' %}status-finished
+                    {% else %}status-cancelled{% endif %}">
+                    {{ projet.get_statut_display }}
+                </span>
+            </div>
 
-<p>Aucun projet n'est disponible pour le moment.</p>
+            <h3>{{ projet.titre }}</h3>
+            <p class="project-description">
+                {{ projet.description|truncatewords:30 }}
+            </p>
 
-{% endif %}
+            <div class="project-creator">
+                <div class="project-avatar">
+                    {{ projet.id_etudiant.prenom|first|upper }}{{ projet.id_etudiant.nom|first|upper }}
+                </div>
+                <div>
+                    <span class="project-info-label">Proposé par</span>
+                    <strong>{{ projet.id_etudiant.prenom }} {{ projet.id_etudiant.nom }}</strong>
+                </div>
+            </div>
 
+            <div class="project-details">
+                <div class="project-detail">
+                    <span class="project-detail-icon">👥</span>
+                    <div>
+                        <span class="project-info-label">Équipe</span>
+                        <strong>{{ projet.nombre_membres }} / {{ projet.taille_equipe_max }} membres</strong>
+                    </div>
+                </div>
+
+                <div class="project-detail">
+                    <span class="project-detail-icon">📍</span>
+                    <div>
+                        <span class="project-info-label">Collaboration</span>
+                        <strong>{{ projet.get_modalite_display }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="project-skills">
+                <span class="project-info-label">Compétences recherchées</span>
+                <div class="project-tags">
+                    {% for element in projet.rechercherprojetcompetence_set.all %}
+                    <span class="project-tag">{{ element.id_competence.libelle }}</span>
+                    {% empty %}
+                    <span class="project-no-skills">Aucune compétence précisée.</span>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="project-card-footer">
+                <span class="project-date">
+                    Publié le {{ projet.date_publication|date:"d/m/Y" }}
+                </span>
+                <a href="{% url 'detail_projet' projet.id_projet %}" class="project-view-btn">
+                    Voir le projet <span>→</span>
+                </a>
+            </div>
+
+        </article>
+        {% endfor %}
+
+    </div>
+
+    {% else %}
+    <div class="projects-empty">
+        <div class="projects-empty-icon">✦</div>
+        <h3>Aucun projet pour le moment</h3>
+        <p>Les projets publiés par les étudiants apparaîtront ici. Reviens un peu plus tard !</p>
+
+        {% if user.is_authenticated and user.type_compte == "ETUDIANT" %}
+        <a href="{% url 'creer_projet' %}" class="projects-create-btn">
+            Créer le premier projet
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</section>
 {% endblock %}

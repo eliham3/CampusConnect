@@ -37,6 +37,19 @@ class InscriptionEtudiantForm(forms.Form):
         label="Niveau d'études", queryset=Niveau.objects.all()
     )
 
+    # Acceptation des conditions
+    acceptation_cgu = forms.BooleanField(
+        label="J'accepte les Conditions Générales d'Utilisation"
+    )
+
+    acceptation_confidentialite = forms.BooleanField(
+        label="J'accepte la Politique de confidentialité"
+    )
+
+    acceptation_informations = forms.BooleanField(
+        label="Je confirme que les informations fournies sont exactes."
+    )
+
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
 
@@ -52,6 +65,31 @@ class InscriptionEtudiantForm(forms.Form):
             raise forms.ValidationError("Ce matricule est déjà enregistré.")
 
         return matricule
+    
+    def clean_password(self):
+        password = self.cleaned_data["password"]
+
+        if len(password) < 8:
+            raise forms.ValidationError(
+                "Le mot de passe doit contenir au moins 8 caractères."
+            )
+
+        if not any(c.isupper() for c in password):
+            raise forms.ValidationError(
+                "Le mot de passe doit contenir au moins une majuscule."
+            )
+
+        if not any(c.islower() for c in password):
+            raise forms.ValidationError(
+                "Le mot de passe doit contenir au moins une minuscule."
+            )
+
+        if not any(c.isdigit() for c in password):
+            raise forms.ValidationError(
+                "Le mot de passe doit contenir au moins un chiffre."
+            )
+
+        return password
 
     def clean_photo_carte_etudiant(self):
         photo = self.cleaned_data["photo_carte_etudiant"]

@@ -1,321 +1,504 @@
 {% extends "base.html" %}
 
+{% block title %}Tableau de bord | CampusConnect{% endblock %}
+
+{% block site_header %}{% endblock %}
+{% block site_footer %}{% endblock %}
+
 {% block content %}
 
-<h1>Bienvenue sur ton tableau de bord, {{ etudiant.prenom }} !</h1>
+<div class="dashboard-layout">
 
-<section>
-    <h2>Mon profil</h2>
+    <!-- BARRE LATÉRALE -->
+    <aside class="dashboard-sidebar">
 
-    <p>Nom : {{ etudiant.nom }}</p>
-    <p>Prénom : {{ etudiant.prenom }}</p>
-    <p>Matricule : {{ etudiant.matricule }}</p>
-    <p>Programme : {{ etudiant.id_programme.libelle_programme }}</p>
-    <p>Niveau : {{ etudiant.id_niveau.libelle_niveau }}</p>
-</section>
-<section>
-    <h2>Accès rapides</h2>
+        <a href="{% url 'dashboard' %}" class="dashboard-brand">
+            Campus<span>Connect</span>
+        </a>
 
-    <ul>
-        <li>
-            <a href="{% url 'mon_profil' %}">Mon profil</a>
-        </li>
-        <li>
-            <a href="{% url 'mes_competences' %}">Mes compétences</a>
-        </li>
-        <li>
-            <a href="{% url 'liste_projets' %}">Parcourir les projets</a>
-        </li>
-        <li>
-            <a href="{% url 'creer_projet' %}">Créer un projet</a>
-        </li>
-        <li>
-            <a href="{% url 'mentoring:liste_accompagnateurs' %}">
-                Trouver un accompagnateur
-            </a>
-        </li>
-        <li>
-            <a href="{% url 'mentoring:mes_demandes_accompagnement' %}">
-                Mes demandes d'accompagnement
-            </a>
-        </li>
-        <li>
-            <a href="{% url 'messaging:mes_conversations' %}">
-                Mes conversations
-            </a>
-        </li>
-        <li>
-            <a href="{% url 'mes_notifications' %}">
-                Mes notifications
-            </a>
-        </li>
-    </ul>
-</section>
-<section>
-    <h2>Étudiants recommandés</h2>
+        <nav class="sidebar-nav">
 
-    {% if recommandations %}
-        {% for recommandation in recommandations %}
-            <article>
-                <h3>
-                    <a href="{% url 'profil_etudiant' recommandation.etudiant.id_etudiant %}">
+            <a href="{% url 'dashboard' %}" class="sidebar-link active">
+                <span class="sidebar-icon">⌂</span>
+                <span>Tableau de bord</span>
+            </a>
+
+            <a href="{% url 'mon_profil' %}" class="sidebar-link">
+                <span class="sidebar-icon">◉</span>
+                <span>Mon profil</span>
+            </a>
+
+            <a href="{% url 'liste_projets' %}" class="sidebar-link">
+                <span class="sidebar-icon">▧</span>
+                <span>Projets</span>
+            </a>
+
+            <a href="{% url 'mentoring:liste_accompagnateurs' %}" class="sidebar-link">
+                <span class="sidebar-icon">♧</span>
+                <span>Accompagnement</span>
+            </a>
+
+            <a href="{% url 'messaging:mes_conversations' %}" class="sidebar-link">
+                <span class="sidebar-icon">✉</span>
+                <span>Messages</span>
+            </a>
+
+            <a href="{% url 'mes_notifications' %}" class="sidebar-link">
+                <span class="sidebar-icon">♢</span>
+                <span>Notifications</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+            <form method="post" action="{% url 'deconnexion_etudiant' %}">
+                {% csrf_token %}
+                <button type="submit" class="sidebar-link sidebar-logout">
+                    <span class="sidebar-icon">↪</span>
+                    <span>Déconnexion</span>
+                </button>
+            </form>
+        </div>
+
+    </aside>
+
+    <!-- CONTENU PRINCIPAL -->
+    <div class="dashboard-main">
+
+<div class="dashboard-page">
+
+    <!-- En-tête de bienvenue -->
+    <section class="dashboard-welcome">
+        <div>
+            <span class="dashboard-eyebrow">TON ESPACE ÉTUDIANT</span>
+            <h1>Bonjour {{ etudiant.prenom }} !</h1>
+            <p>
+                Bienvenue sur ton espace personnel.
+                Découvre les opportunités et fais avancer tes projets.
+            </p>
+        </div>
+
+        <a href="{% url 'mon_profil' %}" class="dashboard-profile-button">
+            Voir mon profil <span>→</span>
+        </a>
+    </section>
+
+    <!-- Informations du profil -->
+    <section class="dashboard-profile-card">
+        <div class="dashboard-avatar">
+            {{ etudiant.prenom|first|upper }}{{ etudiant.nom|first|upper }}
+        </div>
+
+        <div class="dashboard-profile-info">
+            <span class="dashboard-card-label">MON PROFIL</span>
+            <h2>{{ etudiant.prenom }} {{ etudiant.nom }}</h2>
+            <p>{{ etudiant.id_programme.libelle_programme }}</p>
+            <span class="dashboard-profile-level">
+                {{ etudiant.id_niveau.libelle_niveau }}
+            </span>
+        </div>
+
+        <div class="dashboard-profile-extra">
+            <span>Matricule</span>
+            <strong>{{ etudiant.matricule }}</strong>
+        </div>
+    </section>
+
+    <!-- Accès rapides -->
+    <section class="dashboard-section">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-card-label">NAVIGATION</span>
+                <h2>Accès rapides</h2>
+            </div>
+        </div>
+
+        <div class="dashboard-shortcuts">
+
+            <a href="{% url 'mon_profil' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">◉</span>
+                <strong>Mon profil</strong>
+                <span>Gérer mes informations</span>
+            </a>
+
+            <a href="{% url 'mes_competences' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">✦</span>
+                <strong>Mes compétences</strong>
+                <span>Valoriser mon savoir-faire</span>
+            </a>
+
+            <a href="{% url 'liste_projets' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">▦</span>
+                <strong>Explorer les projets</strong>
+                <span>Découvrir les opportunités</span>
+            </a>
+
+            <a href="{% url 'creer_projet' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">＋</span>
+                <strong>Créer un projet</strong>
+                <span>Partager une idée</span>
+            </a>
+
+            <a href="{% url 'mentoring:liste_accompagnateurs' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">◎</span>
+                <strong>Accompagnement</strong>
+                <span>Trouver un accompagnateur</span>
+            </a>
+
+            <a href="{% url 'messaging:mes_conversations' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">✉</span>
+                <strong>Messagerie</strong>
+                <span>Échanger avec les étudiants</span>
+            </a>
+
+        </div>
+    </section>
+
+    <!-- Recommandations -->
+    <section class="dashboard-section">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-card-label">FAITS POUR TOI</span>
+                <h2>Étudiants recommandés</h2>
+                <p>Des profils qui pourraient correspondre à tes besoins.</p>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+
+            {% for recommandation in recommandations %}
+                <article class="dashboard-item-card">
+                    <div class="dashboard-item-top">
+                        <div class="dashboard-avatar dashboard-avatar-small">
+                            {{ recommandation.etudiant.prenom|first|upper }}{{ recommandation.etudiant.nom|first|upper }}
+                        </div>
+                        <span class="dashboard-match">
+                            {{ recommandation.score }} % de correspondance
+                        </span>
+                    </div>
+
+                    <h3>
                         {{ recommandation.etudiant.prenom }}
                         {{ recommandation.etudiant.nom }}
+                    </h3>
+
+                    <p>{{ recommandation.etudiant.id_programme.libelle_programme }}</p>
+                    <p>{{ recommandation.etudiant.id_niveau.libelle_niveau }}</p>
+
+                    <a href="{% url 'profil_etudiant' recommandation.etudiant.id_etudiant %}" class="dashboard-item-link">
+                        Découvrir le profil →
                     </a>
-                </h3>
-
-                <p>
-                    Programme :
-                    {{ recommandation.etudiant.id_programme.libelle_programme }}
+                </article>
+            {% empty %}
+                <p class="dashboard-empty">
+                    Aucune recommandation pour le moment.
+                    Complète ton profil pour améliorer les suggestions.
                 </p>
+            {% endfor %}
 
-                <p>
-                    Niveau :
-                    {{ recommandation.etudiant.id_niveau.libelle_niveau }}
-                </p>
+        </div>
+    </section>
 
-                <p>
-                    Score de correspondance :
-                    {{ recommandation.score }} / 100
-                </p>
-            </article>
-        {% endfor %}
-    {% else %}
-        <p>Aucun étudiant recommandé pour le moment.</p>
-    {% endif %}
-</section>
+    <section class="dashboard-section">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-card-label">OPPORTUNITÉS</span>
+                <h2>Projets recommandés</h2>
+                <p>Des projets qui correspondent à tes compétences.</p>
+            </div>
 
-<section>
-    <h2>Projets recommandés</h2>
+            <a href="{% url 'liste_projets' %}" class="dashboard-see-all">
+                Tous les projets →
+            </a>
+        </div>
 
-    {% if recommandations_projets %}
-        {% for recommandation in recommandations_projets %}
-            <article>
-                <h3>
-                    <a href="{% url 'detail_projet' recommandation.projet.id_projet %}">
-                        {{ recommandation.projet.titre }}
+        <div class="dashboard-grid">
+
+            {% for recommandation in recommandations_projets %}
+                <article class="dashboard-item-card">
+                    <span class="dashboard-match">
+                        {{ recommandation.score }} % de correspondance
+                    </span>
+
+                    <h3>{{ recommandation.projet.titre }}</h3>
+
+                    <p>
+                        Proposé par
+                        {{ recommandation.projet.id_etudiant.prenom }}
+                        {{ recommandation.projet.id_etudiant.nom }}
+                    </p>
+
+                    <p>{{ recommandation.projet.categorie }}</p>
+                    <p>{{ recommandation.projet.get_modalite_display }}</p>
+
+                    <a href="{% url 'detail_projet' recommandation.projet.id_projet %}" class="dashboard-item-link">
+                        Découvrir le projet →
                     </a>
-                </h3>
-
-                <p>
-                    Créé par :
-                    {{ recommandation.projet.id_etudiant.prenom }}
-                    {{ recommandation.projet.id_etudiant.nom }}
+                </article>
+            {% empty %}
+                <p class="dashboard-empty">
+                    Aucun projet recommandé pour le moment.
                 </p>
+            {% endfor %}
 
-                <p>
-                    Catégorie :
-                    {{ recommandation.projet.categorie }}
+        </div>
+    </section>
+
+    <!-- Mes activités -->
+    <section class="dashboard-section">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-card-label">MON ACTIVITÉ</span>
+                <h2>Mes projets créés</h2>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+
+            {% for projet in projets_crees %}
+                <article class="dashboard-item-card">
+                    <h3>{{ projet.titre }}</h3>
+                    <p>{{ projet.description|truncatechars:120 }}</p>
+                    <span class="dashboard-status">
+                        {{ projet.get_statut_display }}
+                    </span>
+                    <a href="{% url 'detail_projet' projet.id_projet %}" class="dashboard-item-link">
+                        Voir le projet →
+                    </a>
+                </article>
+            {% empty %}
+                <p class="dashboard-empty">
+                    Tu n'as pas encore créé de projet.
+                    <a href="{% url 'creer_projet' %}">Lance ta première idée.</a>
                 </p>
+            {% endfor %}
 
-                <p>
-                    Modalité :
-                    {{ recommandation.projet.get_modalite_display }}
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-card-label">COLLABORATION</span>
+                <h2>Les projets auxquels je participe</h2>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+
+            {% for participation in projets_rejoints %}
+                <article class="dashboard-item-card">
+                    <h3>{{ participation.id_equipe.projet.titre }}</h3>
+
+                    <span class="dashboard-status">
+                        {{ participation.id_equipe.projet.get_statut_display }}
+                    </span>
+
+                    <a href="{% url 'detail_projet' participation.id_equipe.projet.id_projet %}" class="dashboard-item-link">
+                        Voir le projet →
+                    </a>
+                </article>
+            {% empty %}
+                <p class="dashboard-empty">
+                    Tu ne participes encore à aucun projet.
                 </p>
+            {% endfor %}
 
-                <p>
-                    Correspondance des compétences :
-                    {{ recommandation.score }} %
+        </div>
+    </section>
+
+    <section class="dashboard-section">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-card-label">MES DEMANDES</span>
+                <h2>Mes candidatures</h2>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+
+            {% for candidature in mes_candidatures %}
+                <article class="dashboard-item-card">
+                    <h3>{{ candidature.id_projet.titre }}</h3>
+
+                    <p>
+                        Envoyée le
+                        {{ candidature.date_candidature|date:"d/m/Y" }}
+                    </p>
+
+                    <span class="dashboard-status">
+                        {{ candidature.get_statut_candidature_display }}
+                    </span>
+
+                    <a href="{% url 'detail_projet' candidature.id_projet.id_projet %}" class="dashboard-item-link">
+                        Voir le projet →
+                    </a>
+                </article>
+            {% empty %}
+                <p class="dashboard-empty">
+                    Tu n'as envoyé aucune candidature pour le moment.
                 </p>
+            {% endfor %}
 
-                <a href="{% url 'detail_projet' recommandation.projet.id_projet %}">
-                    Voir le projet
-                </a>
-            </article>
-        {% endfor %}
-    {% else %}
-        <p>Aucun projet recommandé pour le moment.</p>
-    {% endif %}
-</section>
+        </div>
+    </section>
 
-<section>
-    <h2>Mes projets créés</h2>
+    <!-- Accompagnements -->
+    <section class="dashboard-section">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-card-label">MON ÉVOLUTION</span>
+                <h2>Mes accompagnements</h2>
+            </div>
+        </div>
 
-    {% if projets_crees %}
-    {% for projet in projets_crees %}
-    <article>
-        <h3>{{ projet.titre }}</h3>
-        <p>{{ projet.description }}</p>
-        <p>Statut : {{ projet.get_statut_display }}</p>
+        <div class="dashboard-grid">
 
-        <a href="{% url 'detail_projet' projet.id_projet %}">
-            Voir le projet
-        </a>
-    </article>
-    {% endfor %}
-    {% else %}
-    <p>Tu n'as pas encore créé de projet.</p>
-    {% endif %}
-</section>
+            {% for accompagnement in mes_accompagnements %}
+                <article class="dashboard-item-card">
+                    <h3>
+                        {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.id_etudiant.prenom }}
+                        {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.id_etudiant.nom }}
+                    </h3>
 
-<section>
-    <h2>Les projets auxquels je participe</h2>
+                    <p>
+                        {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.get_type_accompagnement_display }}
+                    </p>
 
-    {% if projets_rejoints %}
-    {% for participation in projets_rejoints %}
-    <article>
-        <h3>{{ participation.id_equipe.projet.titre }}</h3>
+                    <p>{{ accompagnement.get_modalite_display }}</p>
 
-        <p>
-            Statut :
-            {{ participation.id_equipe.projet.get_statut_display }}
-        </p>
+                    <span class="dashboard-status">
+                        {{ accompagnement.get_statut_accompagnement_display }}
+                    </span>
+                </article>
+            {% empty %}
+                <p class="dashboard-empty">
+                    Tu ne suis aucun accompagnement pour le moment.
+                </p>
+            {% endfor %}
 
-        <a href="{% url 'detail_projet' participation.id_equipe.projet.id_projet %}">
-            Voir le projet
-        </a>
-    </article>
-    {% endfor %}
-    {% else %}
-    <p>Tu ne participes encore à aucun projet.</p>
-    {% endif %}
-</section>
+        </div>
+    </section>
 
-<section>
-    <h2>Mes candidatures</h2>
+    <section class="dashboard-section">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-card-label">PARTAGE</span>
+                <h2>Les accompagnements que je propose</h2>
+            </div>
+        </div>
 
-    {% if mes_candidatures %}
-    {% for candidature in mes_candidatures %}
-    <article>
-        <h3>{{ candidature.id_projet.titre }}</h3>
+        <div class="dashboard-grid">
 
-        <p>
-            Date :
-            {{ candidature.date_candidature|date:"d/m/Y" }}
-        </p>
+            {% for accompagnement in accompagnements_proposes %}
+                <article class="dashboard-item-card">
+                    <h3>
+                        {{ accompagnement.id_demande_accompagnement.id_etudiant.prenom }}
+                        {{ accompagnement.id_demande_accompagnement.id_etudiant.nom }}
+                    </h3>
 
-        <p>
-            Statut :
-            {{ candidature.get_statut_candidature_display }}
-        </p>
+                    <p>
+                        {{ accompagnement.id_demande_accompagnement.objectifs }}
+                    </p>
 
-        <a href="{% url 'detail_projet' candidature.id_projet.id_projet %}">
-            Voir le projet
-        </a>
-    </article>
-    {% endfor %}
-    {% else %}
-    <p>Tu n'as envoyé aucune candidature pour le moment.</p>
-    {% endif %}
-</section>
-<section>
-    <h2>Mes accompagnements</h2>
+                    <p>
+                        {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.get_type_accompagnement_display }}
+                    </p>
 
-    {% if mes_accompagnements %}
-    {% for accompagnement in mes_accompagnements %}
-    <article>
-        <h3>
-            {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.id_etudiant.prenom }}
-            {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.id_etudiant.nom }}
-        </h3>
+                    <p>{{ accompagnement.get_modalite_display }}</p>
 
-        <p>
-            Type :
-            {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.get_type_accompagnement_display }}
-        </p>
+                    <span class="dashboard-status">
+                        {{ accompagnement.get_statut_accompagnement_display }}
+                    </span>
+                </article>
+            {% empty %}
+                <p class="dashboard-empty">
+                    Tu ne proposes aucun accompagnement pour le moment.
+                </p>
+            {% endfor %}
 
-        <p>
-            Modalité :
-            {{ accompagnement.get_modalite_display }}
-        </p>
+        </div>
+    </section>
 
-        <p>
-            Statut :
-            {{ accompagnement.get_statut_accompagnement_display }}
-        </p>
-    </article>
-    {% endfor %}
-    {% else %}
-    <p>Tu ne suis aucun accompagnement pour le moment.</p>
-    {% endif %}
-</section>
-<section>
-    <h2>Les accompagnements que je propose</h2>
+    <!-- Notifications -->
+    <section class="dashboard-section">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-card-label">RESTER INFORMÉ</span>
+                <h2>Notifications récentes</h2>
+            </div>
 
-    {% if accompagnements_proposes %}
-    {% for accompagnement in accompagnements_proposes %}
-    <article>
-        <h3>
-            {{ accompagnement.id_demande_accompagnement.id_etudiant.prenom }}
-            {{ accompagnement.id_demande_accompagnement.id_etudiant.nom }}
-        </h3>
+            <a href="{% url 'mes_notifications' %}" class="dashboard-see-all">
+                Tout voir →
+            </a>
+        </div>
 
-        <p>
-            Objectifs :
-            {{ accompagnement.id_demande_accompagnement.objectifs }}
-        </p>
+        <div class="dashboard-list">
 
-        <p>
-            Type :
-            {{ accompagnement.id_demande_accompagnement.id_profil_accompagnement.get_type_accompagnement_display }}
-        </p>
+            {% for notification in notifications_recentes %}
+                <article class="dashboard-list-item">
+                    <div>
+                        <p>{{ notification.contenu }}</p>
+                        <span>{{ notification.date_creation|date:"d/m/Y à H:i" }}</span>
+                    </div>
 
-        <p>
-            Modalité :
-            {{ accompagnement.get_modalite_display }}
-        </p>
+                    {% if notification.date_lecture %}
+                        <span class="dashboard-status">Lue</span>
+                    {% else %}
+                        <span class="dashboard-status dashboard-status-new">Non lue</span>
+                    {% endif %}
+                </article>
+            {% empty %}
+                <p class="dashboard-empty">
+                    Tu n'as aucune notification pour le moment.
+                </p>
+            {% endfor %}
 
-        <p>
-            Statut :
-            {{ accompagnement.get_statut_accompagnement_display }}
-        </p>
-    </article>
-    {% endfor %}
-    {% else %}
-    <p>Tu ne proposes aucun accompagnement pour le moment.</p>
-    {% endif %}
-</section>
-<section>
-    <h2>Notifications récentes</h2>
+        </div>
+    </section>
 
-    {% if notifications_recentes %}
-    {% for notification in notifications_recentes %}
-    <article>
-        <p>{{ notification.contenu }}</p>
+    <!-- Messages -->
+    <section class="dashboard-section">
+        <div class="dashboard-section-heading">
+            <div>
+                <span class="dashboard-card-label">ÉCHANGER</span>
+                <h2>Messages récents</h2>
+            </div>
 
-        <p>
-            {{ notification.date_creation|date:"d/m/Y à H:i" }}
-        </p>
+            <a href="{% url 'messaging:mes_conversations' %}" class="dashboard-see-all">
+                Ma messagerie →
+            </a>
+        </div>
 
-        {% if notification.date_lecture %}
-        <p>Déjà lue</p>
-        {% else %}
-        <p>Non lue</p>
-        {% endif %}
-    </article>
-    {% endfor %}
+        <div class="dashboard-list">
 
-    <a href="{% url 'mes_notifications' %}">
-        Voir toutes mes notifications
-    </a>
-    {% else %}
-    <p>Tu n'as aucune notification pour le moment.</p>
-    {% endif %}
-</section>
-<section>
-    <h2>Messages récents</h2>
+            {% for message in messages_recents %}
+                <article class="dashboard-list-item">
+                    <div>
+                        <strong>
+                            {{ message.id_etudiant.prenom }}
+                            {{ message.id_etudiant.nom }}
+                        </strong>
 
-    {% if messages_recents %}
-    {% for message in messages_recents %}
-    <article>
-        <p>
-            **{{ message.id_etudiant.prenom }}
-            {{ message.id_etudiant.nom }}**
-        </p>
+                        <p>{{ message.contenu|truncatechars:100 }}</p>
 
-        <p>{{ message.contenu|truncatechars:100 }}</p>
+                        <span>{{ message.date_envoi|date:"d/m/Y à H:i" }}</span>
+                    </div>
 
-        <p>
-            {{ message.date_envoi|date:"d/m/Y à H:i" }}
-        </p>
+                    <a href="{% url 'messaging:ouvrir_conversation' message.id_conversation.id_conversation %}" class="dashboard-item-link">
+                        Répondre →
+                    </a>
+                </article>
+            {% empty %}
+                <p class="dashboard-empty">
+                    Aucun message récent.
+                </p>
+            {% endfor %}
 
-        <a href="{% url 'messaging:ouvrir_conversation' message.id_conversation.id_conversation %}">
-            Ouvrir la conversation
-        </a>
-    </article>
-    {% endfor %}
-    {% else %}
-    <p>Aucun message récent.</p>
-    {% endif %}
-</section>
-{% endblock %}
+        </div>
+    </section>
+
+</div>
+</div>
+
+{% endblock content %}

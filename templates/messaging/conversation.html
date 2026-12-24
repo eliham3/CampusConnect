@@ -1,68 +1,105 @@
+
 {% extends "base.html" %}
 
+{% block title %}Conversation | CampusConnect{% endblock %}
+
 {% block content %}
+<section class="conversation-page">
 
-<div class="container">
+    <div class="conversation-container">
 
-    <h1>
-        {% if conversation.type_conversation == "PRIVEE" %}
-        Conversation privée
-        {% else %}
-        Discussion d'équipe
-        {% endif %}
-    </h1>
-
-    <p>
-        <a href="{% url 'messaging:signaler_conversation' conversation.id_conversation %}">
-            Signaler cette conversation
+        <a href="{% url 'messaging:mes_conversations' %}" class="conversation-back">
+            ← Retour à mes conversations
         </a>
-    </p>
 
-    <div class="messages-list">
+        <div class="conversation-heading">
+            <div>
+                <span class="conversation-eyebrow">MESSAGERIE</span>
 
-        {% for message in messages_conversation %}
+                <h1>
+                    {% if conversation.type_conversation == "PRIVEE" %}
+                        Conversation privée
+                    {% else %}
+                        Discussion d'équipe
+                    {% endif %}
+                </h1>
 
-        <div
-            class="message-card {% if message.id_etudiant.id_utilisateur == request.user %}message-envoye{% else %}message-recu{% endif %}">
+                <p>Échange avec les membres de cette conversation.</p>
+            </div>
 
-            <p>
-                <strong>{{ message.id_etudiant }}</strong>
-            </p>
+            <a href="{% url 'messaging:signaler_conversation' conversation.id_conversation %}"
+               class="conversation-report">
+                Signaler la conversation
+            </a>
+        </div>
 
-            <p>{{ message.contenu }}</p>
+        <div class="conversation-panel">
 
-            <small>
-                {{ message.date_envoi|date:"d/m/Y à H:i" }}
-            </small>
+            <div class="conversation-panel-header">
+                <div class="conversation-status"></div>
+                <span>Messages</span>
+            </div>
 
-            {% if message.id_etudiant.id_utilisateur != request.user %}
-            <p>
-                <a href="{% url 'messaging:signaler_message' message.id_message %}">
-                    Signaler ce message
-                </a>
-            </p>
-            {% endif %}
+            <div class="messages-list">
+
+                {% for message in messages_conversation %}
+
+                    <div class="message-row {% if message.id_etudiant.id_utilisateur == request.user %}message-row-sent{% else %}message-row-received{% endif %}">
+
+                        <div class="message-content">
+
+                            <div class="message-author">
+                                {{ message.id_etudiant }}
+                            </div>
+
+                            <div class="message-bubble">
+                                {{ message.contenu|linebreaksbr }}
+                            </div>
+
+                            <div class="message-meta">
+                                <small>
+                                    {{ message.date_envoi|date:"d/m/Y à H:i" }}
+                                </small>
+
+                                {% if message.id_etudiant.id_utilisateur != request.user %}
+                                    <a href="{% url 'messaging:signaler_message' message.id_message %}"
+                                       class="message-report">
+                                        Signaler
+                                    </a>
+                                {% endif %}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% empty %}
+
+                    <div class="conversation-empty">
+                        <div class="conversation-empty-icon">✉</div>
+                        <h3>La conversation commence ici</h3>
+                        <p>Envoie ton premier message pour démarrer l'échange.</p>
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+            <form method="POST" class="message-form">
+                {% csrf_token %}
+
+                <div class="message-input-wrapper">
+                    {{ form.contenu }}
+                </div>
+
+                <button type="submit" class="message-send-button">
+                    Envoyer <span>➤</span>
+                </button>
+            </form>
 
         </div>
 
-        {% empty %}
-
-        <p>Aucun message dans cette conversation pour le moment.</p>
-
-        {% endfor %}
-
     </div>
 
-    <form method="POST">
-        {% csrf_token %}
-
-        {{ form.contenu }}
-
-        <button type="submit">
-            Envoyer
-        </button>
-    </form>
-
-</div>
-
+</section>
 {% endblock %}
