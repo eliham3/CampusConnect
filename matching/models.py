@@ -1,5 +1,5 @@
 from django.db import models
-
+from django.core.exceptions import ValidationError
 from accounts.models import Etudiant, Administrateur, Competence
 
 
@@ -12,6 +12,12 @@ class CategorieCompetence(models.Model):
         db_table = "categorie_competence"
         verbose_name = "Catégorie de compétence"
         verbose_name_plural = "Catégories de compétences"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["libelle_categorie"],
+                name="unique_libelle_categorie_competence",
+        )
+    ]
 
     def __str__(self):
         return self.libelle_categorie
@@ -31,13 +37,16 @@ class PropositionCompetence(models.Model):
     date_proposition = models.DateTimeField()
     statut_proposition = models.CharField(
         max_length=20,
-        choices=STATUTS
+        choices=STATUTS,
+        default="EN_ATTENTE",
     )
 
     id_etudiant = models.ForeignKey(
         Etudiant,
-        on_delete=models.PROTECT,
-        db_column="id_etudiant"
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="id_etudiant",
     )
 
     id_admin = models.ForeignKey(
@@ -53,11 +62,18 @@ class PropositionCompetence(models.Model):
         verbose_name = "Proposition de compétence"
         verbose_name_plural = "Propositions de compétences"
 
+    def clean(self):
+        super().clean()
+
+        if not self.libelle_propose or not self.libelle_propose.strip():
+            raise ValidationError({
+                "libelle_propose": "Le libellé de la compétence est obligatoire."
+            })
+
+        self.libelle_propose = self.libelle_propose.strip()
+
     def __str__(self):
         return self.libelle_propose
-
-
-
 
 class Classer(models.Model):
     pk = models.CompositePrimaryKey(

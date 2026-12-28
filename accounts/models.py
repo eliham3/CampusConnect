@@ -3,8 +3,11 @@ from django.db import models
 from django.db import transaction
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.contrib.auth.base_user import BaseUserManager
+from datetime import timedelta
+from django.utils import timezone
 
-
+def date_suppression_par_defaut():
+    return timezone.now() + timedelta(days=30)
 class UtilisateurManager(BaseUserManager):
     use_in_migrations = True
 
@@ -33,9 +36,11 @@ class UtilisateurManager(BaseUserManager):
         if extra_fields.get("is_superuser") is not True:
             raise ValueError("Un superutilisateur doit avoir is_superuser=True.")
 
+        if extra_fields.get("type_compte") != "ADMINISTRATEUR":
+                    raise ValueError(
+                        "Un superutilisateur doit avoir un compte de type ADMINISTRATEUR."
+                    )
         return self.create_user(email, password, **extra_fields)
-
-
 class Utilisateur(AbstractBaseUser, PermissionsMixin):
 
     TYPE_COMPTE = [
@@ -54,6 +59,21 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
     # Champs techniques nécessaires au fonctionnement de Django
     is_staff = models.BooleanField(default=False)
     is_active = models.BooleanField(default=True)
+    desactive_par_etudiant = models.BooleanField(
+        default=False,
+    )
+    date_derniere_activite = models.DateTimeField(
+        default=timezone.now,
+    )
+    date_notification_inactivite = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    date_limite_confirmation_inactivite = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
 
     objects = UtilisateurManager()
 
@@ -107,6 +127,11 @@ class Etudiant(models.Model):
 
     photo_profil = models.CharField(max_length=500, null=True, blank=True)
 
+    afficher_photo_profil = models.BooleanField(default=False)
+    afficher_centres_interet = models.BooleanField(default=False)
+    afficher_disponibilites = models.BooleanField(default=False)
+    afficher_competences_recherchees = models.BooleanField(default=False)
+
     statut_compte = models.CharField(
         max_length=30,
         choices=[
@@ -150,7 +175,75 @@ class Etudiant(models.Model):
     def __str__(self):
         return f"{self.prenom} {self.nom}"
 
+class DemandeSuppressionCompte(models.Model):
 
+    STATUTS = [
+        ("EN_ATTENTE", "En attente"),
+        ("ANNULEE", "Annulée"),
+        ("EXECUTEE", "Exécutée"),
+    ]
+
+    id_demande_suppression = models.BigAutoField(
+        primary_key=True,
+        db_column="id_demande_suppression",
+    )
+
+    date_demande = models.DateTimeField(default=timezone.now)
+
+    date_suppression_prevue = models.DateTimeField(
+        default=date_suppression_par_defaut
+    )
+
+    date_annulation = models.DateTimeField(null=True, blank=True)
+
+    statut = models.CharField(
+        max_length=20,
+        choices=STATUTS,
+        default="EN_ATTENTE",
+    )
+
+    id_etudiant = models.ForeignKey(
+        Etudiant,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="id_etudiant",
+    )
+
+    class Meta:
+        db_table = "demande_suppression_compte"
+
+    def clean(self):
+        super().clean()
+
+        if self.statut == "EN_ATTENTE" and self.id_etudiant_id:
+            demande_existante = DemandeSuppressionCompte.objects.filter(
+                id_etudiant_id=self.id_etudiant_id,
+                statut="EN_ATTENTE",
+            ).exclude(pk=self.pk)
+
+            if demande_existante.exists():
+                raise ValidationError(
+                    "Cet étudiant possède déjà une demande de suppression en attente."
+                )
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            if self.id_etudiant_id:
+                Etudiant.objects.select_for_update().get(
+                    pk=self.id_etudiant_id
+                )
+
+            self.full_clean()
+            super().save(*args, **kwargs)
+
+    def __str__(self):
+        if self.id_etudiant:
+            identite = str(self.id_etudiant)
+        else:
+            identite = "Ancien membre"
+
+        return f"Suppression de {identite} - {self.statut}"
 class Administrateur(models.Model):
 
     id_admin = models.BigAutoField(primary_key=True, db_column="id_admin")
@@ -186,7 +279,10 @@ class Administrateur(models.Model):
 
 class DemandeInscription(models.Model):
     id_demande = models.BigAutoField(primary_key=True, db_column="id_demande")
-    photo_carte_etudiant = models.CharField(max_length=500)
+    photo_carte_etudiant = models.CharField(
+        max_length=500,
+        blank=True,
+    )
     date_demande = models.DateTimeField()
     cgu_acceptee = models.BooleanField(default=False)
     politique_confidentialite_acceptee = models.BooleanField(default=False)
@@ -205,44 +301,39 @@ class DemandeInscription(models.Model):
     motif_rejet = models.TextField(null=True, blank=True)
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
-    )
-    etudiant_en_attente = models.ForeignKey(
         Etudiant,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="id_etudiant",
+    )
+    etudiant_en_attente = models.OneToOneField(
+        Etudiant,
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="+",
-        unique=True,
         editable=False,
     )
     class Meta:
         db_table = "demande_inscription"
 
-        constraints = [
-            models.UniqueConstraint(
-                fields=["id_etudiant"],
-                condition=models.Q(statut_demande="EN_ATTENTE"),
-                name="unique_demande_inscription_en_attente",
-            ),
-        ]
-
-
     def clean(self):
-        from django.core.exceptions import ValidationError
-
         super().clean()
 
-        demande_existante = DemandeInscription.objects.filter(
-            id_etudiant=self.id_etudiant, statut_demande="EN_ATTENTE"
-        ).exclude(pk=self.pk)
-
-        if self.statut_demande == "EN_ATTENTE" and demande_existante.exists():
-            raise ValidationError(
-                "Cet étudiant possède déjà une demande d'inscription en attente."
-            )
-
         if self.statut_demande == "EN_ATTENTE":
+
+            if self.id_etudiant_id:
+                demande_existante = DemandeInscription.objects.filter(
+                    id_etudiant_id=self.id_etudiant_id,
+                    statut_demande="EN_ATTENTE",
+                ).exclude(pk=self.pk)
+
+                if demande_existante.exists():
+                    raise ValidationError(
+                        "Cet étudiant possède déjà une demande d'inscription en attente."
+                    )
+
             if not self.cgu_acceptee:
                 raise ValidationError("Les CGU doivent être acceptées.")
 
@@ -263,13 +354,15 @@ class DemandeInscription(models.Model):
 
     def save(self, *args, **kwargs):
         with transaction.atomic():
-            Etudiant.objects.select_for_update().get(
-                pk=self.id_etudiant_id
-            )
 
-            self.clean()
+            if self.id_etudiant_id:
+                Etudiant.objects.select_for_update().get(
+                    pk=self.id_etudiant_id
+                )
 
-            if self.statut_demande == "EN_ATTENTE":
+            self.full_clean()
+
+            if self.statut_demande == "EN_ATTENTE" and self.id_etudiant_id:
                 self.etudiant_en_attente_id = self.id_etudiant_id
             else:
                 self.etudiant_en_attente = None
@@ -302,69 +395,238 @@ class Examen(models.Model):
 
     class Meta:
         db_table = "examen"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["id_demande"],
+                name="un_examen_par_demande",
+            ),
+        ]
 
     def __str__(self):
         return f"Examen {self.id_examen} - {self.decision}"
 
 
 class DemandeModificationMatricule(models.Model):
+
+    STATUTS = [
+        ("EN_ATTENTE", "En attente"),
+        ("ACCEPTEE", "Acceptée"),
+        ("REFUSEE", "Refusée"),
+    ]
+
     id_demande_modification = models.BigAutoField(
-        primary_key=True, db_column="id_demande_modification"
+        primary_key=True,
+        db_column="id_demande_modification",
     )
+
     nouveau_matricule = models.CharField(max_length=50)
-    photo_nouvelle_carte = models.CharField(max_length=500)
-    date_demande = models.DateTimeField()
-    statut_demande = models.CharField(max_length=30)
+
+    photo_nouvelle_carte = models.CharField(
+        max_length=500,
+        blank=True,
+    )
+
+    date_demande = models.DateTimeField(default=timezone.now)
+
+    statut_demande = models.CharField(
+        max_length=30,
+        choices=STATUTS,
+        default="EN_ATTENTE",
+    )
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="id_etudiant",
+        related_name="demandes_modification_matricule",
+    )
+
+    etudiant_avec_demande_en_attente = models.OneToOneField(
+        Etudiant,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        editable=False,
+    )
+
+    matricule_en_attente = models.CharField(
+        max_length=50,
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
     )
 
     class Meta:
         db_table = "demande_modification_matricule"
 
+    def clean(self):
+        if self._state.adding and not self.id_etudiant_id:
+            raise ValidationError(
+                "Un étudiant doit être associé à cette demande."
+            )
+        super().clean()
+
+        if self.id_etudiant_id and self.nouveau_matricule:
+            if self.nouveau_matricule.strip() == self.id_etudiant.matricule:
+                raise ValidationError(
+                    "Le nouveau matricule doit être différent du matricule actuel."
+                )
+
+        if self.id_etudiant_id and self.nouveau_matricule:
+            matricule_existant = Etudiant.objects.filter(
+                matricule=self.nouveau_matricule
+            ).exclude(pk=self.id_etudiant_id).exists()
+
+            if matricule_existant:
+                raise ValidationError(
+                    "Ce matricule est déjà utilisé par un autre étudiant."
+                )
+
+            if self.statut_demande == "EN_ATTENTE" and self.nouveau_matricule:
+                demande_matricule_existante = (
+                    DemandeModificationMatricule.objects.filter(
+                        nouveau_matricule=self.nouveau_matricule,
+                        statut_demande="EN_ATTENTE",
+                    ).exclude(pk=self.pk)
+                )
+
+                if demande_matricule_existante.exists():
+                    raise ValidationError(
+                        "Ce matricule fait déjà l'objet d'une demande de modification."
+                    )
+
+        if self.id_etudiant_id:
+            demande_existante = DemandeModificationMatricule.objects.filter(
+                id_etudiant=self.id_etudiant,
+                statut_demande="EN_ATTENTE",
+            ).exclude(pk=self.pk)
+
+            if (
+                self.statut_demande == "EN_ATTENTE"
+                and demande_existante.exists()
+            ):
+                raise ValidationError(
+                    "Tu as déjà une demande de modification en attente."
+                )
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            if self.id_etudiant_id:
+                Etudiant.objects.select_for_update().get(
+                    pk=self.id_etudiant_id
+             )
+
+            self.nouveau_matricule = self.nouveau_matricule.strip()
+
+            if self.statut_demande == "EN_ATTENTE":
+                self.etudiant_avec_demande_en_attente_id = self.id_etudiant_id
+                self.matricule_en_attente = self.nouveau_matricule
+            else:
+                self.etudiant_avec_demande_en_attente = None
+                self.matricule_en_attente = None
+
+            self.full_clean()
+            super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"Demande de modification {self.id_demande_modification} - {self.nouveau_matricule}"
+        return (
+            f"Demande de modification "
+            f"{self.id_demande_modification} - {self.nouveau_matricule}"
+        )
 
 
 class VerificationMatricule(models.Model):
-    id_verification = models.BigAutoField(primary_key=True, db_column="id_verification")
-    date_verification = models.DateTimeField()
-    decision = models.CharField(max_length=30)
+
+    DECISIONS = [
+        ("ACCEPTEE", "Acceptée"),
+        ("REFUSEE", "Refusée"),
+    ]
+
+    id_verification = models.BigAutoField(
+        primary_key=True,
+        db_column="id_verification",
+    )
+
+    date_verification = models.DateTimeField(default=timezone.now)
+
+    decision = models.CharField(
+        max_length=30,
+        choices=DECISIONS,
+    )
+
     motif = models.TextField(null=True, blank=True)
 
     id_demande_modification = models.ForeignKey(
         DemandeModificationMatricule,
         on_delete=models.PROTECT,
         db_column="id_demande_modification",
+        related_name="verifications",
     )
 
     id_admin = models.ForeignKey(
-        Administrateur, on_delete=models.PROTECT, db_column="id_admin"
+        Administrateur,
+        on_delete=models.PROTECT,
+        db_column="id_admin",
     )
 
     class Meta:
         db_table = "verification_matricule"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["id_demande_modification"],
+                name="une_verification_par_demande_matricule",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+
+        if self.decision == "REFUSEE" and not self.motif:
+            raise ValidationError(
+                "Un motif est obligatoire pour refuser la modification."
+            )
 
     def __str__(self):
-        return f"Vérification {self.id_verification} - {self.decision}"
+        return (
+            f"Vérification {self.id_verification} - {self.decision}"
+        )
 
 
 class CreneauDisponibilite(models.Model):
-    id_creneau = models.BigAutoField(primary_key=True, db_column="id_creneau")
 
-    jour = models.SmallIntegerField()
+    JOURS = [
+        (1, "Lundi"),
+        (2, "Mardi"),
+        (3, "Mercredi"),
+        (4, "Jeudi"),
+        (5, "Vendredi"),
+        (6, "Samedi"),
+        (7, "Dimanche"),
+    ]
+
+    id_creneau = models.BigAutoField(
+        primary_key=True,
+        db_column="id_creneau",
+    )
+
+    jour = models.SmallIntegerField(choices=JOURS)
 
     heure_debut = models.TimeField()
     heure_fin = models.TimeField()
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.CASCADE,
+        db_column="id_etudiant",
+        related_name="creneaux_disponibilite",
     )
 
     class Meta:
         db_table = "creneau_disponibilite"
-
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(jour__gte=1) & models.Q(jour__lte=7),
@@ -376,43 +638,91 @@ class CreneauDisponibilite(models.Model):
             ),
         ]
 
+    def clean(self):
+        super().clean()
+
+        if (
+            self.id_etudiant_id
+            and self.jour is not None
+            and self.heure_debut
+            and self.heure_fin
+        ):
+            chevauchement = CreneauDisponibilite.objects.filter(
+                id_etudiant=self.id_etudiant,
+                jour=self.jour,
+                heure_debut__lt=self.heure_fin,
+                heure_fin__gt=self.heure_debut,
+            ).exclude(pk=self.pk)
+
+            if chevauchement.exists():
+                raise ValidationError(
+                    "Ce créneau chevauche une autre disponibilité "
+                    "déjà enregistrée pour ce jour."
+                )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
+
     def __str__(self):
         return f"Créneau de {self.id_etudiant} - Jour {self.jour}"
 
-
 class CentreInteret(models.Model):
+
     id_centre_interet = models.BigAutoField(
-        primary_key=True, db_column="id_centre_interet"
+        primary_key=True,
+        db_column="id_centre_interet",
     )
 
-    libelle = models.CharField(max_length=120)
+    libelle = models.CharField(
+        max_length=120,
+        unique=True,
+    )
 
-    description = models.TextField(null=True, blank=True)
+    description = models.TextField(
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         db_table = "centre_interet"
+        ordering = ["libelle"]
 
     def __str__(self):
         return self.libelle
 
 
 class Competence(models.Model):
-    id_competence = models.BigAutoField(primary_key=True, db_column="id_competence")
-    libelle = models.CharField(max_length=120)
-    description = models.TextField(null=True, blank=True)
+
+    id_competence = models.BigAutoField(
+        primary_key=True,
+        db_column="id_competence",
+    )
+
+    libelle = models.CharField(
+        max_length=120,
+        unique=True,
+    )
+
+    description = models.TextField(
+        null=True,
+        blank=True,
+    )
 
     class Meta:
         db_table = "competence"
+        ordering = ["libelle"]
 
     def __str__(self):
         return self.libelle
-
 
 class AvoirInteret(models.Model):
     pk = models.CompositePrimaryKey("id_etudiant", "id_centre_interet")
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.CASCADE,
+        db_column="id_etudiant",
     )
 
     id_centre_interet = models.ForeignKey(
@@ -437,7 +747,9 @@ class Maitriser(models.Model):
     pk = models.CompositePrimaryKey("id_etudiant", "id_competence")
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.CASCADE,
+        db_column="id_etudiant",
     )
 
     id_competence = models.ForeignKey(
@@ -459,7 +771,9 @@ class Rechercher(models.Model):
     pk = models.CompositePrimaryKey("id_etudiant", "id_competence")
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.CASCADE,
+        db_column="id_etudiant",
     )
 
     id_competence = models.ForeignKey(

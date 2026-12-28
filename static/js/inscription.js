@@ -9,18 +9,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     let currentStep = 1;
 
+    // Afficher une étape
     function showStep(stepNumber) {
         currentStep = stepNumber;
 
-        // Afficher uniquement l'étape demandée
         steps.forEach((step) => {
-            step.classList.toggle(
-                "active",
-                Number(step.dataset.step) === stepNumber
-            );
+            const number = Number(step.dataset.step);
+
+            step.classList.toggle("active", number === stepNumber);
         });
 
-        // Mettre à jour l'indicateur de progression
         progressSteps.forEach((step) => {
             const number = Number(step.dataset.step);
 
@@ -28,21 +26,45 @@ document.addEventListener("DOMContentLoaded", function () {
             step.classList.toggle("completed", number < stepNumber);
         });
 
-        // Revenir en haut de la carte
-        form.closest(".register-card").scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
+        const card = form.closest(".register-card");
+
+        if (card) {
+            card.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
     }
 
-    // Boutons Continuer
+    // Vérifier si une étape contient des erreurs Django
+    function stepContainsErrors(step) {
+        return Boolean(
+            step.querySelector(
+                ".errorlist, .form-errors, .field-error"
+            )
+        );
+    }
+
+    // Retrouver automatiquement l'étape qui contient une erreur
+    function findStepWithErrors() {
+        for (const step of steps) {
+            if (stepContainsErrors(step)) {
+                return Number(step.dataset.step);
+            }
+        }
+
+        return 1;
+    }
+
+    // Vérification des champs avant de passer à l'étape suivante
     document.querySelectorAll(".next-step").forEach((button) => {
         button.addEventListener("click", function () {
-            const currentSection = document.querySelector(
+            const currentSection = form.querySelector(
                 `.register-step[data-step="${currentStep}"]`
             );
 
-            // Vérifier les champs de l'étape actuelle
+            if (!currentSection) return;
+
             const fields = currentSection.querySelectorAll(
                 "input, select, textarea"
             );
@@ -50,11 +72,12 @@ document.addEventListener("DOMContentLoaded", function () {
             for (const field of fields) {
                 if (!field.checkValidity()) {
                     field.reportValidity();
+                    field.focus();
                     return;
                 }
             }
 
-            if (currentStep < 3) {
+            if (currentStep < steps.length) {
                 showStep(currentStep + 1);
             }
         });
@@ -69,39 +92,44 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // Afficher la première étape au chargement
-    showStep(1);
-});
-
-
-// Vérification des critères du mot de passe
-document.addEventListener("DOMContentLoaded", function () {
+    // Vérification visuelle du mot de passe
     const passwordInput = document.getElementById("id_password");
 
-    if (!passwordInput) return;
-
-    const checks = {
-        length: document.getElementById("length-check"),
-        uppercase: document.getElementById("uppercase-check"),
-        lowercase: document.getElementById("lowercase-check"),
-        number: document.getElementById("number-check")
-    };
-
-    passwordInput.addEventListener("input", function () {
-        const password = passwordInput.value;
-
-        const results = {
-            length: password.length >= 8,
-            uppercase: /[A-Z]/.test(password),
-            lowercase: /[a-z]/.test(password),
-            number: /[0-9]/.test(password)
+    if (passwordInput) {
+        const checks = {
+            length: document.getElementById("length-check"),
+            uppercase: document.getElementById("uppercase-check"),
+            lowercase: document.getElementById("lowercase-check"),
+            number: document.getElementById("number-check")
         };
 
-        for (const criterion in results) {
-            checks[criterion].classList.toggle(
-                "valid",
-                results[criterion]
-            );
+        function validatePassword() {
+            const password = passwordInput.value;
+
+            const results = {
+                length: password.length >= 8,
+                uppercase: /[A-Z]/.test(password),
+                lowercase: /[a-z]/.test(password),
+                number: /[0-9]/.test(password)
+            };
+
+            for (const criterion in results) {
+                if (checks[criterion]) {
+                    checks[criterion].classList.toggle(
+                        "valid",
+                        results[criterion]
+                    );
+                }
+            }
         }
-    });
+
+        passwordInput.addEventListener("input", validatePassword);
+
+        validatePassword();
+    }
+
+    // Au chargement : afficher l'étape contenant les erreurs Django
+    const initialStep = findStepWithErrors();
+
+    showStep(initialStep);
 });

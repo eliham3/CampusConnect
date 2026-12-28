@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Lien invalide</h1>
+
+    <p>
+        Ce lien de confirmation est invalide ou a déjà été utilisé.
+    </p>
+
+    <a href="{% url 'connexion_etudiant' %}">
+        Retour à la connexion
+    </a>
+</div>
+{% endblock %}

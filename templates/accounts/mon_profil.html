@@ -1,0 +1,130 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Modifier mon profil | CampusConnect{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+
+    <div class="profile-header">
+        <span class="profile-eyebrow">MON ESPACE</span>
+        <h1>Modifier mon profil</h1>
+        <p>Actualisez vos informations personnelles et gérez leur visibilité.</p>
+    </div>
+
+    <section class="profile-hero">
+        <div class="profile-avatar">
+            {% if etudiant.photo_profil %}
+                <img src="{{ etudiant.photo_profil.url }}" alt="Photo de profil">
+            {% else %}
+                <span>{{ etudiant.prenom|first|upper }}{{ etudiant.nom|first|upper }}</span>
+            {% endif %}
+        </div>
+
+        <div class="profile-identity">
+            <span class="profile-status">
+                <span class="status-dot"></span>
+                {{ etudiant.get_statut_compte_display }}
+            </span>
+            <h2>{{ etudiant.prenom }} {{ etudiant.nom }}</h2>
+            <p>{{ etudiant.id_programme.libelle_programme }}</p>
+            <span class="profile-matricule">
+                Matricule : {{ etudiant.matricule }}
+            </span>
+        </div>
+    </section>
+
+    <form method="POST" enctype="multipart/form-data" class="edit-profile-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="profile-form-errors">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <section class="profile-card edit-profile-card">
+            <div class="profile-card-heading">
+                <div>
+                    <span class="profile-card-label">01 — IDENTITÉ</span>
+                    <h3>Informations personnelles</h3>
+                </div>
+                <span class="profile-card-icon">♙</span>
+            </div>
+
+            <div class="profile-form-grid">
+                {% for field in form %}
+                    {% if field.name == "nom" or field.name == "prenom" %}
+                        <div class="form-group">
+                            {{ field.label_tag }}
+                            {{ field }}
+                            {% for error in field.errors %}
+                                <small class="profile-field-error">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="profile-card edit-profile-card">
+            <div class="profile-card-heading">
+                <div>
+                    <span class="profile-card-label">02 — PHOTO</span>
+                    <h3>Photo de profil</h3>
+                </div>
+                <span class="profile-card-icon">◎</span>
+            </div>
+
+            <div class="form-group">
+                {{ form.photo_profil.label_tag }}
+                {{ form.photo_profil }}
+                <small>Choisissez une image pour personnaliser votre profil.</small>
+                {% for error in form.photo_profil.errors %}
+                    <small class="profile-field-error">{{ error }}</small>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="profile-card edit-profile-card">
+            <div class="profile-card-heading">
+                <div>
+                    <span class="profile-card-label">03 — CONFIDENTIALITÉ</span>
+                    <h3>Paramètres de visibilité</h3>
+                </div>
+                <span class="profile-card-icon">◉</span>
+            </div>
+
+            <p class="profile-privacy-description">
+                Choisissez les informations que les autres étudiants peuvent voir sur votre profil.
+            </p>
+
+            {% for field in form %}
+                {% if field.name == "afficher_photo_profil" or field.name == "afficher_centres_interet" or field.name == "afficher_disponibilites" or field.name == "afficher_competences_recherchees" %}
+                    <div class="profile-visibility-item">
+                        <div>
+                            <strong>{{ field.label }}</strong>
+                            {% for error in field.errors %}
+                                <small class="profile-field-error">{{ error }}</small>
+                            {% endfor %}
+                        </div>
+                        {{ field }}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </section>
+
+        <div class="profile-form-actions">
+            <a href="{% url 'dashboard' %}" class="profile-cancel-button">
+                Annuler
+            </a>
+            <button type="submit" class="profile-save-button">
+                Enregistrer les modifications
+                <span>→</span>
+            </button>
+        </div>
+
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Confirmation de votre activité</h1>
+
+    <p>
+        Vous confirmez que vous souhaitez continuer à utiliser
+        votre compte CampusConnect ?
+    </p>
+
+    <form method="POST">
+        {% csrf_token %}
+        <button type="submit">
+            Confirmer mon activité
+        </button>
+    </form>
+</div>
+{% endblock %}

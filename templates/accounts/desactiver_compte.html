@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Désactiver mon compte | CampusConnect{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <header class="profile-header">
+        <span class="profile-eyebrow">GESTION DU COMPTE</span>
+        <h1>Désactivation temporaire</h1>
+        <p>Vous pourrez revenir sur CampusConnect ultérieurement en réactivant votre compte selon la procédure prévue.</p>
+    </header>
+
+    <form method="post" class="edit-profile-form">
+        {% csrf_token %}
+
+        <section class="profile-card edit-profile-card">
+            <div class="profile-card-heading">
+                <div>
+                    <span class="profile-card-label">ATTENTION</span>
+                    <h3>Confirmer la désactivation</h3>
+                </div>
+            </div>
+
+            <p>La désactivation entraînera votre déconnexion immédiate. Vérifiez que vous souhaitez bien poursuivre.</p>
+
+            {% if form.non_field_errors %}
+                <div class="profile-form-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            {% for field in form %}
+                <div class="form-group">
+                    {{ field }}
+                    {{ field.label_tag }}
+
+                    {% for error in field.errors %}
+                        <small class="profile-field-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </section>
+
+        <div class="profile-form-actions">
+            <a href="{% url 'mon_profil' %}" class="profile-cancel-button">Annuler</a>
+            <button type="submit" class="profile-save-button">Désactiver mon compte</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

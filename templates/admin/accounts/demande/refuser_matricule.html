@@ -1,0 +1,44 @@
+
+{% extends "admin/base_site.html" %}
+
+{% block content %}
+
+<h1>Refuser les demandes de modification de matricule</h1>
+
+<p>Tu vas refuser les demandes suivantes :</p>
+
+<ul>
+    {% for demande in demandes %}
+    <li>
+        {{ demande.id_etudiant.prenom }}
+        {{ demande.id_etudiant.nom }}
+        — Matricule actuel : {{ demande.id_etudiant.matricule }}
+        — Nouveau matricule : {{ demande.nouveau_matricule }}
+    </li>
+    {% endfor %}
+</ul>
+
+<form method="post">
+    {% csrf_token %}
+
+    {{ form.as_p }}
+
+    <input type="hidden" name="action" value="refuser_demandes_matricule">
+    <input type="hidden" name="select_across" value="{{ request.POST.select_across|default:0 }}">
+
+    {% for demande in demandes %}
+        <input type="hidden" name="_selected_action" value="{{ demande.pk }}">
+    {% endfor %}
+
+    <input type="hidden" name="index" value="{{ request.POST.index|default:0 }}">
+
+    <button type="submit" name="apply" value="1">
+        Confirmer le refus
+    </button>
+
+    <a href="{% url 'admin:accounts_demandemodificationmatricule_changelist' %}">
+        Annuler
+    </a>
+</form>
+
+{% endblock %}

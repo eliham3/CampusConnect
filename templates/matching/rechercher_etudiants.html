@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Rechercher des étudiants | CampusConnect{% endblock %}
+{% block content %}
+<section class="projects-page">
+    <header class="projects-header">
+        <div>
+            <span class="projects-eyebrow">COMMUNAUTÉ CAMPUSCONNECT</span>
+            <h1>Rechercher des étudiants</h1>
+            <p>Trouve des étudiants actifs selon leur programme, leur niveau ou leurs compétences.</p>
+        </div>
+    </header>
+    <form method="get" class="projects-filters" role="search" aria-label="Rechercher des étudiants">
+        <label for="etudiants-q">Nom, prénom ou mot-clé</label>
+        <input id="etudiants-q" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher...">
+        <label for="programme">Programme</label>
+        <select id="programme" name="programme">
+            <option value="">Tous les programmes</option>
+            {% for item in programmes %}<option value="{{ item.id_programme }}" {% if programme_selectionne == item.id_programme|stringformat:"s" %}selected{% endif %}>{{ item.libelle_programme }}</option>{% endfor %}
+        </select>
+        <label for="niveau">Niveau</label>
+        <select id="niveau" name="niveau">
+            <option value="">Tous les niveaux</option>
+            {% for item in niveaux %}<option value="{{ item.id_niveau }}" {% if niveau_selectionne == item.id_niveau|stringformat:"s" %}selected{% endif %}>{{ item.libelle_niveau }}</option>{% endfor %}
+        </select>
+        <label for="competence">Compétence maîtrisée</label>
+        <select id="competence" name="competence">
+            <option value="">Toutes les compétences</option>
+            {% for item in competences %}<option value="{{ item.id_competence }}" {% if competence_selectionnee == item.id_competence|stringformat:"s" %}selected{% endif %}>{{ item.libelle }}</option>{% endfor %}
+        </select>
+        <label for="competence_recherchee">Compétence recherchée par l'étudiant</label>
+        <select id="competence_recherchee" name="competence_recherchee">
+            <option value="">Toutes les compétences recherchées</option>
+            {% for item in competences %}<option value="{{ item.id_competence }}" {% if competence_recherchee_selectionnee == item.id_competence|stringformat:"s" %}selected{% endif %}>{{ item.libelle }}</option>{% endfor %}
+        </select>
+        <button type="submit">Rechercher</button>
+        <a href="{% url 'rechercher_etudiants' %}">Réinitialiser</a>
+    </form>
+    <div class="projects-section-heading"><div><h2>Résultats</h2><p>{{ etudiants|length }} étudiant{{ etudiants|length|pluralize }} trouvé{{ etudiants|length|pluralize }}</p></div></div>
+    {% if etudiants %}
+    <div class="projects-grid">
+        {% for etudiant in etudiants %}
+        <article class="project-card">
+            <div class="project-card-top"><span class="project-category">{{ etudiant.id_programme.libelle_programme }}</span><span class="project-status status-progress">{{ etudiant.id_niveau.libelle_niveau }}</span></div>
+            <h3>{{ etudiant.prenom }} {{ etudiant.nom }}</h3>
+            {% if etudiant.competences_maitrisees_visibles %}
+            <div class="project-card-description">
+                <strong>Compétences maîtrisées :</strong>
+                {% for maitrise in etudiant.competences_maitrisees_visibles %}
+                    {{ maitrise.id_competence.libelle }}{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% if etudiant.afficher_competences_recherchees and etudiant.toutes_competences_recherchees %}
+            <div class="project-card-description">
+                <strong>Compétences recherchées :</strong>
+                {% for recherche_competence in etudiant.toutes_competences_recherchees %}
+                    {{ recherche_competence.id_competence.libelle }}{% if not forloop.last %}, {% endif %}
+                {% endfor %}
+            </div>
+            {% endif %}
+            <div class="project-card-footer"><a class="project-view-btn" href="{% url 'profil_etudiant' etudiant.id_etudiant %}">Consulter le profil →</a></div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}<div class="projects-empty"><h3>Aucun étudiant trouvé</h3><p>Essaie d'autres mots-clés ou réinitialise les filtres.</p></div>{% endif %}
+</section>
+{% endblock %}

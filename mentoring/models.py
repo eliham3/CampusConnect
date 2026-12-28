@@ -1,6 +1,6 @@
 from django.db import models
 from django.db.models import Q, F
-
+from django.core.exceptions import ValidationError
 from accounts.models import Etudiant, Competence
 
 
@@ -20,19 +20,31 @@ class ProfilAccompagnement(models.Model):
     type_accompagnement = models.CharField(max_length=20, choices=TYPES)
     presentation = models.TextField(null=True, blank=True)
     capacite_max = models.SmallIntegerField()
-    statut_profil = models.CharField(max_length=20, choices=STATUTS)
-
-    id_etudiant = models.OneToOneField(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+    statut_profil = models.CharField(
+        max_length=20,
+        choices=STATUTS,
+        default="ACTIF",
     )
 
+    id_etudiant = models.ForeignKey(
+        Etudiant,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="id_etudiant",
+        related_name="profils_accompagnement",
+    )
     class Meta:
         db_table = "profil_accompagnement"
         constraints = [
             models.CheckConstraint(
                 condition=Q(capacite_max__gte=1),
                 name="profil_accompagnement_capacite_min_1",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["id_etudiant", "type_accompagnement"],
+                name="unique_profil_etudiant_type_accompagnement",
+            ),
         ]
         verbose_name = "Profil d'accompagnement"
         verbose_name_plural = "Profils d'accompagnement"
@@ -56,10 +68,18 @@ class DemandeAccompagnement(models.Model):
     date_demande = models.DateTimeField()
     date_expiration = models.DateTimeField()
     renouvellement_effectue = models.BooleanField(default=False)
-    statut_demande = models.CharField(max_length=20, choices=STATUTS)
+    statut_demande = models.CharField(
+        max_length=20,
+        choices=STATUTS,
+        default="EN_ATTENTE",
+    )
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="id_etudiant",
     )
 
     id_profil_accompagnement = models.ForeignKey(
@@ -78,6 +98,21 @@ class DemandeAccompagnement(models.Model):
         ]
         verbose_name = "Demande d'accompagnement"
         verbose_name_plural = "Demandes d'accompagnement"
+
+    def clean(self):
+        super().clean()
+
+        if (
+            self.date_demande
+            and self.date_expiration
+            and self.date_expiration <= self.date_demande
+        ):
+            raise ValidationError({
+                "date_expiration": (
+                    "La date d'expiration doit être postérieure "
+                    "à la date de demande."
+                )
+            })
 
     def __str__(self):
         return f"Demande {self.id_demande_accompagnement}"
@@ -102,7 +137,11 @@ class Accompagnement(models.Model):
     date_debut = models.DateField(null=True, blank=True)
     date_fin = models.DateField(null=True, blank=True)
     modalite = models.CharField(max_length=20, choices=MODALITES)
-    statut_accompagnement = models.CharField(max_length=20, choices=STATUTS)
+    statut_accompagnement = models.CharField(
+        max_length=20,
+        choices=STATUTS,
+        default="EN_COURS",
+    )
 
     id_demande_accompagnement = models.OneToOneField(
         DemandeAccompagnement,
@@ -114,6 +153,16 @@ class Accompagnement(models.Model):
         db_table = "accompagnement"
         verbose_name = "Accompagnement"
         verbose_name_plural = "Accompagnements"
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    Q(date_fin__isnull=True)
+                    | Q(date_debut__isnull=True)
+                    | Q(date_fin__gte=F("date_debut"))
+                ),
+                name="accompagnement_date_fin_apres_debut",
+            )
+        ]
 
     def __str__(self):
         return f"Accompagnement {self.id_accompagnement}"

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}Mes disponibilités | CampusConnect{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <header class="profile-header">
+        <span class="profile-eyebrow">MON ESPACE</span>
+        <h1>Mes disponibilités</h1>
+        <p>Renseignez les créneaux pendant lesquels vous êtes disponible pour collaborer ou accompagner d'autres étudiants.</p>
+    </header>
+
+    <form method="post" class="edit-profile-form">
+        {% csrf_token %}
+        {{ formset.management_form }}
+
+        {% if formset.non_form_errors %}
+            <div class="profile-form-errors">
+                {{ formset.non_form_errors }}
+            </div>
+        {% endif %}
+
+        <section class="profile-card edit-profile-card">
+            <div class="profile-card-heading">
+                <div>
+                    <span class="profile-card-label">ORGANISATION</span>
+                    <h3>Mes créneaux</h3>
+                </div>
+            </div>
+
+            {% for form in formset %}
+                <div class="availability-form-row">
+                    {% for hidden in form.hidden_fields %}
+                        {{ hidden }}
+                    {% endfor %}
+
+                    {% if form.non_field_errors %}
+                        <div class="profile-form-errors">
+                            {{ form.non_field_errors }}
+                        </div>
+                    {% endif %}
+
+                    <div class="profile-form-grid">
+                        {% for field in form.visible_fields %}
+                            <div class="form-group">
+                                {{ field.label_tag }}
+                                {{ field }}
+
+                                {% for error in field.errors %}
+                                    <small class="profile-field-error">{{ error }}</small>
+                                {% endfor %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+        </section>
+
+        <div class="profile-form-actions">
+            <a href="{% url 'mon_profil' %}" class="profile-cancel-button">Retour au profil</a>
+            <button type="submit" class="profile-save-button">Enregistrer mes disponibilités <span>→</span></button>
+        </div>
+    </form>
+</div>
+{% endblock %}

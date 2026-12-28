@@ -1,0 +1,75 @@
+
+{% extends "base.html" %}
+
+{% block title %}Modifier mon matricule | CampusConnect{% endblock %}
+
+{% block content %}
+<section class="form-page">
+    <div class="form-container">
+
+        <h1>Modification du matricule</h1>
+
+        <p>
+            Si ton matricule actuel comporte une erreur ou doit être corrigé,
+            tu peux soumettre une demande à l'administration.
+        </p>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="message {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        {% if demande %}
+            <div class="message info">
+                <h3>Demande déjà en attente</h3>
+                <p>
+                    Une demande de modification de matricule est déjà en cours
+                    de traitement par l'administration.
+                </p>
+                <p>
+                    Nouveau matricule demandé :
+                    <strong>{{ demande.nouveau_matricule }}</strong>
+                </p>
+                <p>
+                    Date de la demande :
+                    {{ demande.date_demande|date:"d/m/Y à H:i" }}
+                </p>
+                <p>Tu recevras une réponse après vérification.</p>
+            </div>
+        {% else %}
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                {{ form.non_field_errors }}
+
+                <div class="form-group">
+                    {{ form.nouveau_matricule.label_tag }}
+                    {{ form.nouveau_matricule }}
+                    {{ form.nouveau_matricule.errors }}
+                </div>
+
+                <div class="form-group">
+                    {{ form.photo_nouvelle_carte.label_tag }}
+                    {{ form.photo_nouvelle_carte }}
+                    {{ form.photo_nouvelle_carte.errors }}
+                    <small>
+                        Ajoute une image lisible de ta carte étudiante.
+                    </small>
+                </div>
+
+                <button type="submit">
+                    Envoyer ma demande
+                </button>
+            </form>
+        {% endif %}
+
+        <a href="{% url 'mon_profil' %}">
+            Retour à mon profil
+        </a>
+
+    </div>
+</section>
+{% endblock %}

@@ -7,6 +7,13 @@
     <div class="received-requests-heading">
         <span class="received-requests-eyebrow">ESPACE ACCOMPAGNATEUR</span>
         <h1>Demandes reçues</h1>
+        {% if profils|length > 1 %}
+            <nav aria-label="Choisir le profil">
+                {% for p in profils %}
+                    <a href="?profil={{ p.pk }}" {% if p.pk == profil.pk %}aria-current="page"{% endif %}>{{ p.get_type_accompagnement_display }}</a>
+                {% endfor %}
+            </nav>
+        {% endif %}
         <p>Consulte les demandes des étudiants et décide des accompagnements que tu souhaites prendre en charge.</p>
     </div>
 

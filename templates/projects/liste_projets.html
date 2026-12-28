@@ -20,6 +20,40 @@
         {% endif %}
     </header>
 
+    <form method="get" class="projects-filters" role="search" aria-label="Filtrer les projets">
+        <label for="projets-q">Recherche</label>
+        <input id="projets-q" type="search" name="q" value="{{ recherche }}" placeholder="Titre, description, objectif...">
+
+        <label for="projets-categorie">Catégorie</label>
+        <input id="projets-categorie" type="text" name="categorie" value="{{ categorie_selectionnee }}" placeholder="Ex. Informatique">
+
+        <label for="projets-modalite">Modalité</label>
+        <select id="projets-modalite" name="modalite">
+            <option value="">Toutes</option>
+            {% for valeur, libelle in modalites %}
+            <option value="{{ valeur }}" {% if modalite_selectionnee == valeur %}selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="projets-statut">Statut</label>
+        <select id="projets-statut" name="statut">
+            <option value="">Tous</option>
+            {% for valeur, libelle in statuts %}
+            <option value="{{ valeur }}" {% if statut_selectionne == valeur %}selected{% endif %}>{{ libelle }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="projets-competence">Compétence recherchée</label>
+        <select id="projets-competence" name="competence">
+            <option value="">Toutes</option>
+            {% for competence in competences %}
+            <option value="{{ competence.id_competence }}" {% if competence_selectionnee == competence.id_competence|stringformat:"s" %}selected{% endif %}>{{ competence.libelle }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit">Appliquer les filtres</button>
+        <a href="{% url 'liste_projets' %}">Réinitialiser</a>
+    </form>
+
     <div class="projects-section-heading">
         <div>
             <h2>Explorer les projets</h2>

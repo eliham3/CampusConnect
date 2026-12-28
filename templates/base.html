@@ -12,56 +12,56 @@
 
 <body>
 
-    {% block site_header %}    
-    
+    {% block site_header %}
     <header class="site-header">
         <div class="navbar">
-
-            <a href="{% url 'accueil' %}" class="brand">
+            <a href="{% url 'accueil' %}" class="brand" aria-label="CampusConnect - accueil">
                 CampusConnect
             </a>
 
             <button class="menu-toggle"
                     type="button"
                     aria-label="Ouvrir le menu"
+                    aria-controls="navigation-principale"
                     aria-expanded="false">
                 <span></span>
                 <span></span>
                 <span></span>
             </button>
 
-            <div class="nav-menu">
-
-                <nav class="nav-links">
-                    <a href="{% url 'accueil' %}">Accueil</a>
-                    <a href="{% url 'accueil' %}#presentation">Présentation</a>
-                    <a href="{% url 'accueil' %}#fonctionnalites">Fonctionnalités</a>
-                    <a href="{% url 'accueil' %}#faq">FAQ</a>
-                    <a href="{% url 'accueil' %}#contact">Contact</a>
-                </nav>
-
-                <div class="nav-actions">
-                    {% if user.is_authenticated %}
-                        <a href="{% url 'mon_profil' %}" class="nav-login">
-                            Mon profil
-                        </a>
-                        <a href="{% url 'creer_projet' %}" class="nav-register">
-                            Publier un projet
-                        </a>
-                    {% else %}
-                        <a href="{% url 'connexion_etudiant' %}" class="nav-login">
-                            Connexion
-                        </a>
-                        <a href="{% url 'inscription_etudiant' %}" class="nav-register">
-                            Créer un compte
-                        </a>
-                    {% endif %}
-                </div>
-
+            <div class="nav-menu" id="navigation-principale">
+                {% if user.is_authenticated %}
+                    <nav class="nav-links nav-links-auth" aria-label="Navigation principale">
+                        <a href="{% url 'dashboard' %}"{% if request.resolver_match.url_name == 'dashboard' %} aria-current="page"{% endif %}>Accueil</a>
+                        <a href="{% url 'rechercher_etudiants' %}"{% if request.resolver_match.url_name == 'rechercher_etudiants' %} aria-current="page"{% endif %}>Étudiants</a>
+                        <a href="{% url 'liste_projets' %}"{% if request.resolver_match.url_name == 'liste_projets' or request.resolver_match.url_name == 'detail_projet' or request.resolver_match.url_name == 'creer_projet' or request.resolver_match.url_name == 'candidater_projet' or request.resolver_match.url_name == 'liste_candidatures' %} aria-current="page"{% endif %}>Projets</a>
+                        <a href="{% url 'mentoring:liste_accompagnateurs' %}"{% if request.resolver_match.app_name == 'mentoring' %} aria-current="page"{% endif %}>Accompagnement</a>
+                        <a href="{% url 'messaging:mes_conversations' %}"{% if request.resolver_match.app_name == 'messaging' %} aria-current="page"{% endif %}>Messages</a>
+                        <a href="{% url 'mes_notifications' %}"{% if request.resolver_match.url_name == 'mes_notifications' %} aria-current="page"{% endif %}>Notifications</a>
+                    </nav>
+                    <div class="nav-actions nav-actions-auth">
+                        <a href="{% url 'mon_profil' %}" class="nav-login"{% if request.resolver_match.url_name == 'mon_profil' %} aria-current="page"{% endif %}>Mon profil</a>
+                        <form method="post" action="{% url 'deconnexion_etudiant' %}" class="nav-logout-form">
+                            {% csrf_token %}
+                            <button type="submit" class="nav-logout">Déconnexion</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <nav class="nav-links" aria-label="Navigation principale">
+                        <a href="{% url 'accueil' %}">Accueil</a>
+                        <a href="{% url 'accueil' %}#presentation">Présentation</a>
+                        <a href="{% url 'accueil' %}#fonctionnalites">Fonctionnalités</a>
+                        <a href="{% url 'accueil' %}#faq">FAQ</a>
+                        <a href="{% url 'accueil' %}#contact">Contact</a>
+                    </nav>
+                    <div class="nav-actions">
+                        <a href="{% url 'connexion_etudiant' %}" class="nav-login">Connexion</a>
+                        <a href="{% url 'inscription_etudiant' %}" class="nav-register">Créer un compte</a>
+                    </div>
+                {% endif %}
             </div>
         </div>
     </header>
-
     {% endblock site_header %}
 
     <main>
@@ -107,10 +107,11 @@
 
                 <div class="footer-column">
                     <h3>Mon espace</h3>
-
                     {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}">Tableau de bord</a>
                         <a href="{% url 'mon_profil' %}">Mon profil</a>
-                        <a href="{% url 'creer_projet' %}">Publier un projet</a>
+                        <a href="{% url 'mes_favoris_etudiants' %}">Mes favoris</a>
+                        <a href="{% url 'mes_notifications' %}">Notifications</a>
                     {% else %}
                         <a href="{% url 'connexion_etudiant' %}">Connexion</a>
                         <a href="{% url 'inscription_etudiant' %}">Créer un compte</a>

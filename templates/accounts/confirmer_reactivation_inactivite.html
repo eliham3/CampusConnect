@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Confirmer la réactivation</h1>
+    <p>Confirmez-vous la réactivation de votre compte CampusConnect ?</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">Confirmer la réactivation</button>
+    </form>
+</div>
+{% endblock %}

@@ -10,6 +10,20 @@
         <p>Gère ton profil, ta disponibilité et tes accompagnements.</p>
     </div>
 
+    {% if profils|length > 1 %}
+        <nav class="my-mentor-profile-switch" aria-label="Mes profils d'accompagnement">
+            {% for p in profils %}
+                <a href="?profil={{ p.pk }}" {% if p.pk == profil.pk %}aria-current="page"{% endif %}>
+                    {{ p.get_type_accompagnement_display }}
+                </a>
+            {% endfor %}
+        </nav>
+    {% endif %}
+
+    {% if profils|length < 2 %}
+        <p><a href="{% url 'mentoring:creer_profil_accompagnement' %}">Créer mon autre profil (tutorat ou mentorat)</a></p>
+    {% endif %}
+
     <section class="my-mentor-profile">
 
         <div class="my-mentor-profile-top">
@@ -42,6 +56,7 @@
 
         <form method="POST" action="{% url 'mentoring:changer_statut_profil' %}">
             {% csrf_token %}
+            <input type="hidden" name="profil_id" value="{{ profil.pk }}">
 
             {% if profil.statut_profil == "ACTIF" %}
                 <button type="submit" class="my-mentor-toggle pause">
@@ -65,7 +80,7 @@
                 <p>Retrouve ici les accompagnements auxquels tu participes.</p>
             </div>
 
-            <a href="{% url 'mentoring:mes_demandes_accompagnement' %}" class="my-mentor-requests-link">
+            <a href="{% url 'mentoring:demandes_recues' %}?profil={{ profil.pk }}" class="my-mentor-requests-link">
                 Mes demandes →
             </a>
         </div>
@@ -126,7 +141,7 @@
                                 </a>
                             {% endif %}
 
-                            <a href="{% url 'mentoring:mes_demandes_accompagnement' %}"
+                            <a href="{% url 'mentoring:demandes_recues' %}?profil={{ profil.pk }}"
                                class="my-mentor-details-link">
                                 Consulter mes demandes →
                             </a>
@@ -166,7 +181,7 @@
                 <div class="my-mentor-empty-icon">✦</div>
                 <h3>Aucun accompagnement en cours</h3>
                 <p>Les accompagnements auxquels tu participes apparaîtront ici.</p>
-                <a href="{% url 'mentoring:mes_demandes_accompagnement' %}">
+                <a href="{% url 'mentoring:demandes_recues' %}?profil={{ profil.pk }}">
                     Consulter mes demandes →
                 </a>
             </div>
