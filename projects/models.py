@@ -1,13 +1,23 @@
 from django.db import models
 from django.db.models import Q
-
+from django.core.exceptions import ValidationError
 from accounts.models import Etudiant, Competence
 
 
 class Equipe(models.Model):
     id_equipe = models.BigAutoField(primary_key=True)
     date_creation = models.DateTimeField()
-    statut_equipe = models.CharField(max_length=20)
+    STATUTS = [
+        ("ACTIVE", "Active"),
+        ("INACTIVE", "Inactive"),
+        ("DISSOUTE", "Dissoute"),
+    ]
+
+    statut_equipe = models.CharField(
+        max_length=20,
+        choices=STATUTS,
+        default="ACTIVE",
+    )
 
     class Meta:
         db_table = "equipe"
@@ -31,6 +41,7 @@ class Projet(models.Model):
         ("EN_COURS", "En cours"),
         ("TERMINE", "Terminé"),
         ("ANNULE", "Annulé"),
+        ("EN_ATTENTE_ADMIN", "En attente de décision administrative"),
     ]
 
     id_projet = models.BigAutoField(primary_key=True)
@@ -42,14 +53,25 @@ class Projet(models.Model):
     modalite = models.CharField(max_length=20, choices=MODALITES)
     date_publication = models.DateTimeField()
     date_modification = models.DateTimeField(null=True, blank=True)
-    statut = models.CharField(max_length=20, choices=STATUTS)
+    statut = models.CharField(
+        max_length=20,
+        choices=STATUTS,
+        default="RECRUTEMENT",
+    )
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.SET_NULL,
+        db_column="id_etudiant",
+        null=True,
+        blank=True,
+        related_name="projets_crees",
     )
 
     id_equipe = models.OneToOneField(
-        Equipe, on_delete=models.PROTECT, db_column="id_equipe"
+        Equipe,
+        on_delete=models.PROTECT,
+        db_column="id_equipe",
     )
 
     class Meta:
@@ -78,14 +100,22 @@ class Candidature(models.Model):
     date_candidature = models.DateTimeField()
     date_decision = models.DateTimeField(null=True, blank=True)
     motivation = models.TextField()
-    statut_candidature = models.CharField(max_length=20, choices=STATUTS)
+    statut_candidature = models.CharField(
+        max_length=20,
+        choices=STATUTS,
+        default="EN_ATTENTE",
+    )
 
     id_projet = models.ForeignKey(
         Projet, on_delete=models.PROTECT, db_column="id_projet"
     )
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        db_column="id_etudiant",
     )
 
     class Meta:
@@ -99,6 +129,25 @@ class Candidature(models.Model):
         verbose_name = "Candidature"
         verbose_name_plural = "Candidatures"
 
+    def clean(self):
+        super().clean()
+
+        if self.statut_candidature == "EN_ATTENTE":
+            if self.date_decision is not None:
+                raise ValidationError({
+                    "date_decision": (
+                        "Une candidature en attente ne doit pas "
+                        "avoir de date de décision."
+                    )
+                })
+        elif self.date_decision is None:
+            raise ValidationError({
+                "date_decision": (
+                    "Une candidature acceptée ou refusée doit "
+                    "avoir une date de décision."
+                )
+            })
+
     def __str__(self):
         return f"Candidature {self.id_candidature}"
 
@@ -107,7 +156,9 @@ class Participer(models.Model):
     pk = models.CompositePrimaryKey("id_etudiant", "id_equipe")
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.CASCADE,
+        db_column="id_etudiant",
     )
 
     id_equipe = models.ForeignKey(
@@ -155,14 +206,18 @@ class TransfertResponsabilite(models.Model):
 
     responsable_actuel = models.ForeignKey(
         Etudiant,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="transferts_proposes",
         db_column="responsable_actuel",
     )
 
     successeur = models.ForeignKey(
         Etudiant,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name="transferts_recus",
         db_column="successeur",
     )
@@ -178,6 +233,18 @@ class TransfertResponsabilite(models.Model):
 
     class Meta:
         db_table = "transfert_responsabilite"
+
+    def clean(self):
+        super().clean()
+
+        if (
+            self.responsable_actuel_id is not None
+            and self.successeur_id is not None
+            and self.responsable_actuel_id == self.successeur_id
+        ):
+            raise ValidationError(
+                "Le responsable actuel ne peut pas être son propre successeur."
+            )
 
     def __str__(self):
         return f"Transfert {self.id_transfert} - {self.id_equipe}"

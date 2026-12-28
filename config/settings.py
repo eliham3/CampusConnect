@@ -55,6 +55,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.middleware.MiseAJourActiviteMiddleware",
     "axes.middleware.AxesMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -162,9 +163,14 @@ PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 
 LOGIN_URL = "/accounts/connexion/"
 
+# Durée de validité du lien de réinitialisation : 3 jours
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 3
+
 # Protection contre les tentatives répétées de connexion
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = 1
 AXES_LOCKOUT_PARAMETERS = ["username", "ip_address"]
 AXES_RESET_ON_SUCCESS = True
 AXES_ENABLE_ADMIN = True
+
+SITE_URL = "http://127.0.0.1:8000"

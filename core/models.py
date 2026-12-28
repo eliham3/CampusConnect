@@ -4,7 +4,7 @@ from django.db.models import Q
 from accounts.models import Etudiant, Administrateur
 from projects.models import Projet
 from messaging.models import Message, Conversation
-
+from django.core.exceptions import ValidationError
 
 class FavoriEtudiant(models.Model):
     id_favori_etudiant = models.BigAutoField(primary_key=True)
@@ -12,14 +12,14 @@ class FavoriEtudiant(models.Model):
 
     id_etudiant_auteur = models.ForeignKey(
         Etudiant,
-        on_delete=models.PROTECT,
+        on_delete=models.CASCADE,
         db_column="id_etudiant_auteur",
         related_name="favoris_ajoutes",
-    )
+  )
 
     id_etudiant_cible = models.ForeignKey(
         Etudiant,
-        on_delete=models.PROTECT,
+        on_delete=models.CASCADE,
         db_column="id_etudiant_cible",
         related_name="favoris_recus",
     )
@@ -48,7 +48,9 @@ class FavoriProjet(models.Model):
     date_ajout = models.DateTimeField()
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.CASCADE,
+        db_column="id_etudiant",
     )
 
     id_projet = models.ForeignKey(
@@ -77,7 +79,9 @@ class Notification(models.Model):
     date_lecture = models.DateTimeField(null=True, blank=True)
 
     id_etudiant = models.ForeignKey(
-        Etudiant, on_delete=models.PROTECT, db_column="id_etudiant"
+        Etudiant,
+        on_delete=models.CASCADE,
+        db_column="id_etudiant",
     )
 
     class Meta:
@@ -109,7 +113,9 @@ class Signalement(models.Model):
 
     id_etudiant_auteur = models.ForeignKey(
         Etudiant,
-        on_delete=models.PROTECT,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         db_column="id_etudiant_auteur",
         related_name="signalements_effectues",
     )
@@ -124,10 +130,10 @@ class Signalement(models.Model):
 
     id_etudiant_cible = models.ForeignKey(
         Etudiant,
-        on_delete=models.PROTECT,
-        db_column="id_etudiant_cible",
+        on_delete=models.SET_NULL,
         null=True,
         blank=True,
+        db_column="id_etudiant_cible",
         related_name="signalements_recus",
     )
 
@@ -154,9 +160,8 @@ class Signalement(models.Model):
         null=True,
         blank=True,
     )
-
+    cible_anonymisee = models.BooleanField(default=False)
     class Meta:
-        db_table = "signalement"
         constraints = [
             models.CheckConstraint(
                 condition=(
@@ -165,31 +170,64 @@ class Signalement(models.Model):
                         id_message_cible__isnull=True,
                         id_conversation_cible__isnull=True,
                         id_projet_cible__isnull=True,
+                        cible_anonymisee=False,
                     )
                     | Q(
                         id_etudiant_cible__isnull=True,
                         id_message_cible__isnull=False,
                         id_conversation_cible__isnull=True,
                         id_projet_cible__isnull=True,
+                        cible_anonymisee=False,
                     )
                     | Q(
                         id_etudiant_cible__isnull=True,
                         id_message_cible__isnull=True,
                         id_conversation_cible__isnull=False,
                         id_projet_cible__isnull=True,
+                        cible_anonymisee=False,
                     )
                     | Q(
                         id_etudiant_cible__isnull=True,
                         id_message_cible__isnull=True,
                         id_conversation_cible__isnull=True,
                         id_projet_cible__isnull=False,
+                        cible_anonymisee=False,
+                    )
+                    | Q(
+                        id_etudiant_cible__isnull=True,
+                        id_message_cible__isnull=True,
+                        id_conversation_cible__isnull=True,
+                        id_projet_cible__isnull=True,
+                        cible_anonymisee=True,
                     )
                 ),
                 name="signalement_exactement_une_cible",
             )
         ]
-        verbose_name = "Signalement"
-        verbose_name_plural = "Signalements"
+
+    def clean(self):
+        super().clean()
+
+        nombre_cibles = sum([
+            self.id_etudiant_cible_id is not None,
+            self.id_message_cible_id is not None,
+            self.id_conversation_cible_id is not None,
+            self.id_projet_cible_id is not None,
+        ])
+
+        if self.cible_anonymisee:
+            if nombre_cibles != 0:
+                raise ValidationError(
+                    "Un signalement anonymisé ne doit avoir aucune cible associée."
+                )
+        elif nombre_cibles != 1:
+            raise ValidationError(
+                "Un signalement doit avoir exactement une cible."
+            )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"Signalement {self.id_signalement}"

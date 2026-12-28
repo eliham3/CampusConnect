@@ -4,19 +4,38 @@ from django.contrib.auth import views as auth_views
 from . import views
 
 urlpatterns = [
-    path("inscription/", views.inscription_etudiant, name="inscription_etudiant"),
+    # Inscription
+    path(
+        "inscription/",
+        views.inscription_etudiant,
+        name="inscription_etudiant",
+    ),
     path(
         "inscription/confirmation/",
         views.inscription_confirmation,
         name="inscription_confirmation",
     ),
-    path("connexion/", views.connexion_etudiant, name="connexion_etudiant"),
-    path("deconnexion/", views.deconnexion_etudiant, name="deconnexion_etudiant"),
+
+    # Connexion et déconnexion
+    path(
+        "connexion/",
+        views.connexion_etudiant,
+        name="connexion_etudiant",
+    ),
+    path(
+        "deconnexion/",
+        views.deconnexion_etudiant,
+        name="deconnexion_etudiant",
+    ),
+
+
+    # Mot de passe
     path(
         "changer-mot-de-passe/",
         views.changer_mot_de_passe,
         name="changer_mot_de_passe",
     ),
+
     # Réinitialisation du mot de passe
     path(
         "password-reset/",
@@ -45,5 +64,69 @@ urlpatterns = [
             template_name="accounts/password_reset_complete.html"
         ),
         name="password_reset_complete",
+    ),
+
+    # Profil étudiant
+    path(
+        "mon-profil/",
+        views.mon_profil,
+        name="modifier_mon_profil",
+    ),
+
+    # Compétences
+    path(
+        "mes-competences/",
+        views.mes_competences,
+        name="mes_competences",
+    ),
+    path(
+        "mes-competences-recherchees/",
+        views.mes_competences_recherchees,
+        name="mes_competences_recherchees",
+    ),
+
+    # Centres d'intérêt
+    path(
+        "mes-centres-interet/",
+        views.mes_centres_interet,
+        name="mes_centres_interet",
+    ),
+
+    # Disponibilités
+    path(
+        "mes-disponibilites/",
+        views.mes_disponibilites,
+        name="mes_disponibilites",
+    ),
+
+    # Gestion du compte
+    path(
+        "desactiver-mon-compte/",
+        views.desactiver_mon_compte,
+        name="desactiver_mon_compte",
+    ),
+    path(
+        "demander-suppression/",
+        views.demander_suppression_compte,
+        name="demander_suppression_compte",
+    ),
+    path(
+        "annuler-suppression/",
+        views.annuler_suppression_compte,
+        name="annuler_suppression_compte",
+    ),
+
+    # Modification du matricule
+    path(
+        "modifier-matricule/",
+        views.demander_modification_matricule,
+        name="demander_modification_matricule",
+    ),
+
+        # Confirmation de l'activité du compte
+    path(
+        "confirmer-activite/<str:token>/",
+        views.confirmer_activite,
+        name="confirmer_activite",
     ),
 ]

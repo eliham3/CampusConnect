@@ -10475,3 +10475,138 @@ select {
         font-size: 22px;
     }
 }
+
+
+/* =========================================
+   MODIFICATION DU PROFIL
+========================================= */
+
+.edit-profile-form {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.edit-profile-card {
+    width: 100%;
+}
+
+.profile-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.profile-form-grid .form-group {
+    margin-bottom: 0;
+}
+
+.profile-privacy-description {
+    margin-bottom: 18px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.profile-visibility-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 17px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.profile-visibility-item:last-child {
+    border-bottom: none;
+}
+
+.profile-visibility-item strong {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.profile-visibility-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    accent-color: var(--secondary);
+    cursor: pointer;
+}
+
+.profile-field-error {
+    display: block;
+    margin-top: 6px;
+    color: #c0392b;
+    font-size: 12px;
+}
+
+.profile-form-errors {
+    padding: 14px 18px;
+    border: 1px solid #f0c5c1;
+    border-radius: 9px;
+    background: #fff1ef;
+    color: #a93226;
+    font-size: 13px;
+}
+
+.profile-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.profile-save-button,
+.profile-cancel-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 48px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.profile-save-button {
+    background: var(--secondary);
+    color: white;
+}
+
+.profile-save-button:hover {
+    background: var(--primary);
+    transform: translateY(-2px);
+}
+
+.profile-cancel-button {
+    border: 1px solid var(--border);
+    background: white;
+    color: var(--text);
+}
+
+.profile-cancel-button:hover {
+    background: #f1f4f5;
+}
+
+@media (max-width: 600px) {
+    .profile-form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-form-actions {
+        flex-direction: column-reverse;
+    }
+
+    .profile-save-button,
+    .profile-cancel-button {
+        width: 100%;
+    }
+}
