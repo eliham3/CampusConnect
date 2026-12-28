@@ -123,7 +123,19 @@ urlpatterns = [
         name="demander_modification_matricule",
     ),
 
-        # Confirmation de l'activité du compte
+        # Réactivation après désactivation pour inactivité
+    path(
+        "reactivation-inactivite/",
+        views.demander_reactivation_inactivite,
+        name="demander_reactivation_inactivite",
+    ),
+    path(
+        "reactivation-inactivite/confirmer/<str:token>/",
+        views.confirmer_reactivation_inactivite,
+        name="confirmer_reactivation_inactivite",
+    ),
+
+    # Confirmation de l'activité du compte
     path(
         "confirmer-activite/<str:token>/",
         views.confirmer_activite,

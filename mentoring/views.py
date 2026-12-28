@@ -13,6 +13,7 @@ from .models import (
     Concerner,
 )
 from messaging.models import Conversation, ParticipationConversation
+from core.models import Notification
 from .forms import (
     ProfilAccompagnementForm,
     RechercheAccompagnateurForm,
@@ -21,37 +22,91 @@ from .forms import (
 )
 
 
-def promouvoir_demande_suivante(profil):
-    # Le profil doit être actif
-    if profil.statut_profil != "ACTIF":
+def notifier_etudiant(etudiant, type_notification, contenu):
+    """Crée une notification interne lorsqu'un étudiant est encore lié au compte."""
+    if etudiant is None:
         return
-
-    # Vérifier qu'une place est disponible
-    accompagnements_actifs = Accompagnement.objects.filter(
-        id_demande_accompagnement__id_profil_accompagnement=profil,
-        statut_accompagnement="EN_COURS",
-    ).count()
-
-    if accompagnements_actifs >= profil.capacite_max:
-        return
-
-    # Rechercher la demande la plus ancienne de la liste d'attente
-    demande_suivante = (
-        DemandeAccompagnement.objects.filter(
-            id_profil_accompagnement=profil,
-            statut_demande="EN_LISTE_ATTENTE",
-            date_expiration__gt=timezone.now(),
-        )
-        .order_by(
-            "date_demande",
-            "id_demande_accompagnement",
-        )
-        .first()
+    Notification.objects.create(
+        type_notification=type_notification,
+        contenu=contenu,
+        date_creation=timezone.now(),
+        id_etudiant=etudiant,
     )
 
-    if demande_suivante is not None:
-        demande_suivante.statut_demande = "EN_ATTENTE"
-        demande_suivante.save(update_fields=["statut_demande"])
+
+# Ordre des niveaux utilisé pour contrôler les demandes d'accompagnement.
+# Les libellés sont normalisés afin d'accepter notamment « L3 », « Licence 3 »
+# et « Master 1 » sans modifier les données existantes.
+ORDRE_NIVEAUX = {
+    "L1": 1,
+    "L2": 2,
+    "L3": 3,
+    "M1": 4,
+    "M2": 5,
+}
+
+
+def rang_niveau(etudiant):
+    libelle = (etudiant.id_niveau.libelle_niveau or "").strip().upper()
+    libelle = " ".join(libelle.replace("È", "E").split())
+    correspondances = {
+        "L1": "L1", "LICENCE 1": "L1", "LICENCE1": "L1",
+        "L2": "L2", "LICENCE 2": "L2", "LICENCE2": "L2",
+        "L3": "L3", "LICENCE 3": "L3", "LICENCE3": "L3",
+        "M1": "M1", "MASTER 1": "M1", "MASTER1": "M1",
+        "M2": "M2", "MASTER 2": "M2", "MASTER2": "M2",
+    }
+    code = correspondances.get(libelle)
+    return ORDRE_NIVEAUX.get(code) if code else None
+
+
+def niveau_accompagnateur_superieur(demandeur, accompagnateur):
+    rang_demandeur = rang_niveau(demandeur)
+    rang_accompagnateur = rang_niveau(accompagnateur)
+    return (
+        rang_demandeur is not None
+        and rang_accompagnateur is not None
+        and rang_accompagnateur > rang_demandeur
+    )
+
+
+def promouvoir_demande_suivante(profil):
+    """Promouvoir une demande en attente sans dépasser la capacité."""
+    with transaction.atomic():
+        profil = ProfilAccompagnement.objects.select_for_update().get(
+            pk=profil.pk
+        )
+
+        if profil.statut_profil != "ACTIF":
+            return
+
+        accompagnements_actifs = Accompagnement.objects.filter(
+            id_demande_accompagnement__id_profil_accompagnement=profil,
+            statut_accompagnement="EN_COURS",
+        ).count()
+
+        if accompagnements_actifs >= profil.capacite_max:
+            return
+
+        demande_suivante = (
+            DemandeAccompagnement.objects.select_for_update()
+            .filter(
+                id_profil_accompagnement=profil,
+                statut_demande="EN_LISTE_ATTENTE",
+                date_expiration__gt=timezone.now(),
+            )
+            .order_by("date_demande", "id_demande_accompagnement")
+            .first()
+        )
+
+        if demande_suivante is not None:
+            demande_suivante.statut_demande = "EN_ATTENTE"
+            demande_suivante.save(update_fields=["statut_demande"])
+            notifier_etudiant(
+                demande_suivante.id_etudiant,
+                "DEMANDE_ACCOMPAGNEMENT",
+                "Ta demande de tutorat/mentorat est maintenant en attente de traitement.",
+            )
 
 
 @login_required
@@ -70,22 +125,38 @@ def creer_profil_accompagnement(request):
         )
         return redirect("core:accueil")
 
-    # Vérifier si l'étudiant possède déjà un profil
-    if ProfilAccompagnement.objects.filter(id_etudiant=etudiant).exists():
-        messages.warning(
-            request,
-            "Tu possèdes déjà un profil d'accompagnement.",
-        )
+    # Le mentorat est réservé aux étudiants de L2 ou d'un niveau supérieur.
+    if rang_niveau(etudiant) is None:
+        messages.error(request, "Ton niveau d'études n'est pas reconnu pour proposer un accompagnement.")
+        return redirect("mentoring:mon_profil_accompagnement")
+
+    types_existants = set(
+        ProfilAccompagnement.objects.filter(id_etudiant=etudiant)
+        .values_list("type_accompagnement", flat=True)
+    )
+    types_disponibles = [
+        choix for choix in ProfilAccompagnement.TYPES
+        if choix[0] not in types_existants
+    ]
+    if not types_disponibles:
+        messages.info(request, "Tu possèdes déjà un profil de tutorat et un profil de mentorat.")
         return redirect("mentoring:mon_profil_accompagnement")
 
     if request.method == "POST":
         form = ProfilAccompagnementForm(request.POST)
+        if rang_niveau(etudiant) < ORDRE_NIVEAUX["L2"]:
+            types_disponibles = [c for c in types_disponibles if c[0] != "MENTORAT"]
+        form.fields["type_accompagnement"].choices = types_disponibles
 
         if form.is_valid():
             profil = form.save(commit=False)
             profil.id_etudiant = etudiant
             profil.statut_profil = "ACTIF"
-            profil.save()
+            try:
+                profil.save()
+            except Exception:
+                messages.error(request, "Ce type de profil existe déjà. Vérifie tes profils.")
+                return redirect("mentoring:mon_profil_accompagnement")
 
             messages.success(
                 request,
@@ -96,6 +167,9 @@ def creer_profil_accompagnement(request):
 
     else:
         form = ProfilAccompagnementForm()
+        if rang_niveau(etudiant) < ORDRE_NIVEAUX["L2"]:
+            types_disponibles = [c for c in types_disponibles if c[0] != "MENTORAT"]
+        form.fields["type_accompagnement"].choices = types_disponibles
 
     return render(
         request,
@@ -118,14 +192,14 @@ def mon_profil_accompagnement(request):
         )
         return redirect("accueil")
 
-    try:
-        profil = ProfilAccompagnement.objects.get(id_etudiant=etudiant)
-    except ProfilAccompagnement.DoesNotExist:
-        messages.info(
-            request,
-            "Tu n'as pas encore créé de profil d'accompagnement.",
-        )
+    profils = ProfilAccompagnement.objects.filter(id_etudiant=etudiant).order_by("type_accompagnement")
+    if not profils.exists():
+        messages.info(request, "Tu n'as pas encore créé de profil d'accompagnement.")
         return redirect("mentoring:creer_profil_accompagnement")
+    profil_id = request.GET.get("profil")
+    profil = profils.filter(pk=profil_id).first() if profil_id else profils.first()
+    if profil is None:
+        profil = profils.first()
 
     accompagnements = (
         Accompagnement.objects.filter(
@@ -149,6 +223,7 @@ def mon_profil_accompagnement(request):
         "mentoring/mon_profil.html",
         {
             "profil": profil,
+            "profils": profils,
             "accompagnements": accompagnements,
         },
     )
@@ -183,6 +258,17 @@ def liste_accompagnateurs(request):
         )
         .order_by("id_profil_accompagnement")
     )
+
+    rang_demandeur = rang_niveau(etudiant)
+    if rang_demandeur is None:
+        profils = profils.none()
+    else:
+        ids_eligibles = [
+            p.id_profil_accompagnement
+            for p in profils
+            if niveau_accompagnateur_superieur(etudiant, p.id_etudiant)
+        ]
+        profils = profils.filter(id_profil_accompagnement__in=ids_eligibles)
 
     if form.is_valid():
         type_accompagnement = form.cleaned_data.get("type_accompagnement")
@@ -235,6 +321,13 @@ def envoyer_demande_accompagnement(request, id_profil):
         )
         return redirect("mentoring:liste_accompagnateurs")
 
+    if not niveau_accompagnateur_superieur(etudiant, profil.id_etudiant):
+        messages.error(
+            request,
+            "Tu peux uniquement demander un accompagnement à un étudiant de niveau supérieur.",
+        )
+        return redirect("mentoring:liste_accompagnateurs")
+
     if request.method == "POST":
         form = DemandeAccompagnementForm(request.POST)
 
@@ -259,6 +352,18 @@ def envoyer_demande_accompagnement(request, id_profil):
             demande.id_etudiant = etudiant
             demande.id_profil_accompagnement = profil
             demande.save()
+
+            notifier_etudiant(
+                profil.id_etudiant,
+                "DEMANDE_ACCOMPAGNEMENT",
+                f"{etudiant} vient de t'envoyer une demande de {profil.get_type_accompagnement_display().lower()}.",
+            )
+            if statut == "EN_LISTE_ATTENTE":
+                notifier_etudiant(
+                    etudiant,
+                    "DEMANDE_ACCOMPAGNEMENT",
+                    "Ta demande a été placée sur la liste d'attente en raison de la capacité disponible.",
+                )
 
             for competence in form.cleaned_data["competences"]:
                 Concerner.objects.create(
@@ -303,11 +408,14 @@ def demandes_recues(request):
         messages.error(request, "Tu dois posséder un compte étudiant actif.")
         return redirect("accueil")
 
-    try:
-        profil = ProfilAccompagnement.objects.get(id_etudiant=etudiant)
-    except ProfilAccompagnement.DoesNotExist:
+    profils = ProfilAccompagnement.objects.filter(id_etudiant=etudiant).order_by("type_accompagnement")
+    if not profils.exists():
         messages.error(request, "Tu ne possèdes pas de profil d'accompagnement.")
         return redirect("mentoring:creer_profil_accompagnement")
+    profil_id = request.GET.get("profil")
+    profil = profils.filter(pk=profil_id).first() if profil_id else profils.first()
+    if profil is None:
+        profil = profils.first()
 
     DemandeAccompagnement.objects.filter(
         id_profil_accompagnement=profil,
@@ -327,6 +435,8 @@ def demandes_recues(request):
         "mentoring/demandes_recues.html",
         {
             "demandes": demandes,
+            "profils": profils,
+            "profil": profil,
         },
     )
 
@@ -346,17 +456,14 @@ def traiter_demande(request, id_demande):
         return redirect("accueil")
 
     try:
-        profil = ProfilAccompagnement.objects.get(id_etudiant=etudiant)
         demande = DemandeAccompagnement.objects.select_related(
             "id_profil_accompagnement"
         ).get(
             id_demande_accompagnement=id_demande,
-            id_profil_accompagnement=profil,
+            id_profil_accompagnement__id_etudiant=etudiant,
         )
-    except (
-        ProfilAccompagnement.DoesNotExist,
-        DemandeAccompagnement.DoesNotExist,
-    ):
+        profil = demande.id_profil_accompagnement
+    except DemandeAccompagnement.DoesNotExist:
         messages.error(request, "Cette demande est introuvable.")
         return redirect("mentoring:demandes_recues")
 
@@ -376,6 +483,11 @@ def traiter_demande(request, id_demande):
     if action == "REFUSER":
         demande.statut_demande = "REFUSEE"
         demande.save(update_fields=["statut_demande"])
+        notifier_etudiant(
+            demande.id_etudiant,
+            "DECISION_ACCOMPAGNEMENT",
+            "Ta demande de tutorat/mentorat a été refusée.",
+        )
         promouvoir_demande_suivante(profil)
         messages.success(request, "La demande a été refusée.")
 
@@ -383,43 +495,57 @@ def traiter_demande(request, id_demande):
         form = ReponseDemandeForm(request.POST)
 
         if form.is_valid():
-            demande_prioritaire = (
-                DemandeAccompagnement.objects.filter(
-                    id_profil_accompagnement=profil,
-                    statut_demande="EN_ATTENTE",
-                    date_expiration__gt=timezone.now(),
-                    date_demande__lte=demande.date_demande,
-                )
-                .exclude(
-                    id_demande_accompagnement=demande.id_demande_accompagnement,
-                )
-                .order_by(
-                    "date_demande",
-                    "id_demande_accompagnement",
-                )
-                .first()
-            )
-
-            if demande_prioritaire is not None:
-                messages.warning(
-                    request,
-                    "Tu dois d'abord traiter les demandes les plus anciennes.",
-                )
-                return redirect("mentoring:demandes_recues")
-
-            accompagnements_actifs = Accompagnement.objects.filter(
-                id_demande_accompagnement__id_profil_accompagnement=profil,
-                statut_accompagnement="EN_COURS",
-            ).count()
-
-            if accompagnements_actifs >= profil.capacite_max:
-                messages.error(
-                    request,
-                    "Ta capacité maximale est atteinte. Tu ne peux pas accepter cette demande.",
-                )
-                return redirect("mentoring:demandes_recues")
-
             with transaction.atomic():
+                # Le profil est le verrou commun à toutes les acceptations
+                # de ce mentor/tuteur : une seule opération réserve une place.
+                profil = ProfilAccompagnement.objects.select_for_update().get(
+                    pk=profil.pk
+                )
+                demande = DemandeAccompagnement.objects.select_for_update().get(
+                    pk=demande.pk,
+                    id_profil_accompagnement=profil,
+                )
+
+                if demande.statut_demande != "EN_ATTENTE":
+                    messages.warning(request, "Cette demande a déjà été traitée.")
+                    return redirect("mentoring:demandes_recues")
+
+                if profil.statut_profil != "ACTIF":
+                    messages.error(
+                        request,
+                        "Ton profil d'accompagnement n'est plus actif.",
+                    )
+                    return redirect("mentoring:demandes_recues")
+
+                demande_prioritaire = (
+                    DemandeAccompagnement.objects.filter(
+                        id_profil_accompagnement=profil,
+                        statut_demande="EN_ATTENTE",
+                        date_expiration__gt=timezone.now(),
+                        date_demande__lte=demande.date_demande,
+                    )
+                    .exclude(pk=demande.pk)
+                    .order_by("date_demande", "id_demande_accompagnement")
+                    .first()
+                )
+                if demande_prioritaire is not None:
+                    messages.warning(
+                        request,
+                        "Tu dois d'abord traiter les demandes les plus anciennes.",
+                    )
+                    return redirect("mentoring:demandes_recues")
+
+                accompagnements_actifs = Accompagnement.objects.filter(
+                    id_demande_accompagnement__id_profil_accompagnement=profil,
+                    statut_accompagnement="EN_COURS",
+                ).count()
+                if accompagnements_actifs >= profil.capacite_max:
+                    messages.error(
+                        request,
+                        "Ta capacité maximale est atteinte. Tu ne peux pas accepter cette demande.",
+                    )
+                    return redirect("mentoring:demandes_recues")
+
                 demande.statut_demande = "ACCEPTEE"
                 demande.save(update_fields=["statut_demande"])
 
@@ -454,6 +580,11 @@ def traiter_demande(request, id_demande):
                     id_conversation=conversation,
                 )
 
+            notifier_etudiant(
+                demande.id_etudiant,
+                "DECISION_ACCOMPAGNEMENT",
+                "Ta demande de tutorat/mentorat a été acceptée. Une conversation privée est disponible.",
+            )
             messages.success(request, "La demande a été acceptée.")
 
         else:
@@ -478,7 +609,9 @@ def changer_statut_profil(request):
         messages.error(request, "Votre compte étudiant n'est pas actif.")
         return redirect("mentoring:mon_profil_accompagnement")
 
-    profil = ProfilAccompagnement.objects.filter(id_etudiant=etudiant).first()
+    profil_id = request.POST.get("profil_id")
+    profils = ProfilAccompagnement.objects.filter(id_etudiant=etudiant)
+    profil = profils.filter(pk=profil_id).first() if profil_id else profils.first()
 
     if profil is None:
         messages.error(request, "Vous ne possédez aucun profil d'accompagnement.")

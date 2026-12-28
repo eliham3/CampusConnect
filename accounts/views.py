@@ -1,5 +1,6 @@
 
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.contrib import messages
 from django.db import transaction
 from django.utils import timezone
@@ -32,6 +33,10 @@ from .models import (
     Maitriser,
     Rechercher,
     AvoirInteret,
+)
+from .services import (
+    generer_jeton_reactivation_inactivite,
+    envoyer_email_reactivation_inactivite,
 )
 
 
@@ -786,6 +791,101 @@ def demander_modification_matricule(request):
             "demande": demande_existante,
         },
     )
+
+# ==========================================================
+# RÉACTIVATION APRÈS INACTIVITÉ
+# ==========================================================
+
+def demander_reactivation_inactivite(request):
+    """Envoie un lien uniquement pour un compte désactivé pour inactivité.
+
+    Le même message est affiché dans tous les cas afin de ne pas révéler
+    l'existence ou le statut d'une adresse e-mail.
+    """
+    if request.method == "POST":
+        email = request.POST.get("email", "").strip().lower()
+        utilisateur = Utilisateur.objects.filter(
+            email=email,
+            type_compte="ETUDIANT",
+            is_active=False,
+            desactive_par_etudiant=False,
+            date_notification_inactivite__isnull=False,
+            date_limite_confirmation_inactivite__lte=timezone.now(),
+        ).first()
+
+        if utilisateur:
+            etudiant = Etudiant.objects.filter(
+                id_utilisateur=utilisateur, statut_compte="ACTIF"
+            ).first()
+            if etudiant:
+                token = generer_jeton_reactivation_inactivite(utilisateur)
+                lien = request.build_absolute_uri(
+                    reverse("confirmer_reactivation_inactivite", kwargs={"token": token})
+                )
+                envoyer_email_reactivation_inactivite(utilisateur, lien)
+
+        return render(request, "accounts/reactivation_demande_envoyee.html")
+
+    return render(request, "accounts/demander_reactivation_inactivite.html")
+
+
+def confirmer_reactivation_inactivite(request, token):
+    """Réactive uniquement un compte désactivé par le traitement d'inactivité."""
+    try:
+        donnees = signing.loads(
+            token,
+            salt="campusconnect.reactivation_inactivite",
+            max_age=7 * 24 * 60 * 60,
+        )
+    except signing.SignatureExpired:
+        return render(request, "accounts/reactivation_invalide.html", status=400)
+    except signing.BadSignature:
+        return render(request, "accounts/reactivation_invalide.html", status=400)
+
+    with transaction.atomic():
+        utilisateur = Utilisateur.objects.select_for_update().filter(
+            pk=donnees.get("utilisateur_id"),
+            type_compte="ETUDIANT",
+            is_active=False,
+            desactive_par_etudiant=False,
+        ).first()
+
+        if utilisateur is None:
+            return render(request, "accounts/reactivation_invalide.html", status=400)
+
+        date_notification = utilisateur.date_notification_inactivite
+        date_limite = utilisateur.date_limite_confirmation_inactivite
+        etudiant = Etudiant.objects.filter(
+            id_utilisateur=utilisateur, statut_compte="ACTIF"
+        ).first()
+
+        if (
+            etudiant is None
+            or date_notification is None
+            or date_limite is None
+            or date_limite > timezone.now()
+            or int(date_notification.timestamp()) != donnees.get("date_notification")
+        ):
+            return render(request, "accounts/reactivation_invalide.html", status=400)
+
+        if request.method == "GET":
+            return render(request, "accounts/confirmer_reactivation_inactivite.html")
+        if request.method != "POST":
+            return redirect("connexion_etudiant")
+
+        utilisateur.is_active = True
+        utilisateur.date_derniere_activite = timezone.now()
+        utilisateur.date_notification_inactivite = None
+        utilisateur.date_limite_confirmation_inactivite = None
+        utilisateur.save(update_fields=[
+            "is_active",
+            "date_derniere_activite",
+            "date_notification_inactivite",
+            "date_limite_confirmation_inactivite",
+        ])
+
+    return render(request, "accounts/reactivation_reussie.html")
+
 
 # ==========================================================
 # CONFIRMATION DE L'ACTIVITÉ DU COMPTE

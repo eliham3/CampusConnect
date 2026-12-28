@@ -26,12 +26,13 @@ class ProfilAccompagnement(models.Model):
         default="ACTIF",
     )
 
-    id_etudiant = models.OneToOneField(
+    id_etudiant = models.ForeignKey(
         Etudiant,
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         db_column="id_etudiant",
+        related_name="profils_accompagnement",
     )
     class Meta:
         db_table = "profil_accompagnement"
@@ -39,7 +40,11 @@ class ProfilAccompagnement(models.Model):
             models.CheckConstraint(
                 condition=Q(capacite_max__gte=1),
                 name="profil_accompagnement_capacite_min_1",
-            )
+            ),
+            models.UniqueConstraint(
+                fields=["id_etudiant", "type_accompagnement"],
+                name="unique_profil_etudiant_type_accompagnement",
+            ),
         ]
         verbose_name = "Profil d'accompagnement"
         verbose_name_plural = "Profils d'accompagnement"

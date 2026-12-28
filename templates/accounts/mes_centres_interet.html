@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}Mes centres d'intérêt | CampusConnect{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <header class="profile-header">
+        <span class="profile-eyebrow">MON ESPACE</span>
+        <h1>Mes centres d'intérêt</h1>
+        <p>Choisissez les sujets qui vous intéressent pour faciliter les rencontres et recommandations.</p>
+    </header>
+
+    <form method="post" class="edit-profile-form">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="profile-form-errors">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        <section class="profile-card edit-profile-card">
+            <div class="profile-card-heading">
+                <div>
+                    <span class="profile-card-label">MES INTÉRÊTS</span>
+                    <h3>Sélectionnez vos centres d'intérêt</h3>
+                </div>
+            </div>
+
+            {% for field in form %}
+                <div class="form-group">
+                    {{ field.label_tag }}
+                    {{ field }}
+
+                    {% for error in field.errors %}
+                        <small class="profile-field-error">{{ error }}</small>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </section>
+
+        <div class="profile-form-actions">
+            <a href="{% url 'mon_profil' %}" class="profile-cancel-button">Retour au profil</a>
+            <button type="submit" class="profile-save-button">Enregistrer <span>→</span></button>
+        </div>
+    </form>
+</div>
+{% endblock %}

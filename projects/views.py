@@ -20,18 +20,48 @@ from .forms import (
     ChangerStatutProjetForm,
 )
 from core.models import Notification, FavoriProjet
+from accounts.models import Etudiant
 
 
 def liste_projets(request):
+    from django.db.models import Q
+    from accounts.models import Competence
+
+    recherche = request.GET.get("q", "").strip()
+    categorie = request.GET.get("categorie", "").strip()
+    modalite = request.GET.get("modalite", "").strip()
+    statut = request.GET.get("statut", "").strip()
+    competence_id = request.GET.get("competence", "").strip()
+
     projets = (
         Projet.objects.select_related("id_etudiant", "id_equipe")
         .prefetch_related(
             "rechercherprojetcompetence_set__id_competence",
             "id_equipe__participer_set",
         )
+        .exclude(statut="EN_ATTENTE_ADMIN")
         .order_by("-date_publication")
     )
 
+    if recherche:
+        projets = projets.filter(
+            Q(titre__icontains=recherche)
+            | Q(description__icontains=recherche)
+            | Q(objectifs__icontains=recherche)
+            | Q(categorie__icontains=recherche)
+        )
+    if categorie:
+        projets = projets.filter(categorie__icontains=categorie)
+    if modalite in {choix[0] for choix in Projet.MODALITES}:
+        projets = projets.filter(modalite=modalite)
+    if statut in {choix[0] for choix in Projet.STATUTS if choix[0] != "EN_ATTENTE_ADMIN"}:
+        projets = projets.filter(statut=statut)
+    if competence_id.isdigit():
+        projets = projets.filter(
+            rechercherprojetcompetence__id_competence_id=int(competence_id)
+        )
+
+    projets = projets.distinct()
     for projet in projets:
         projet.nombre_membres = sum(
             1
@@ -42,10 +72,20 @@ def liste_projets(request):
     return render(
         request,
         "projects/liste_projets.html",
-        {"projets": projets},
+        {
+            "projets": projets,
+            "recherche": recherche,
+            "categorie_selectionnee": categorie,
+            "modalite_selectionnee": modalite,
+            "statut_selectionne": statut,
+            "competence_selectionnee": competence_id,
+            "competences": Competence.objects.order_by("libelle"),
+            "modalites": Projet.MODALITES,
+            "statuts": [c for c in Projet.STATUTS if c[0] != "EN_ATTENTE_ADMIN"],
+        },
     )
 
-
+@login_required
 def detail_projet(request, id_projet):
     projet = get_object_or_404(
         Projet.objects.select_related(
@@ -142,6 +182,8 @@ def detail_projet(request, id_projet):
 
 
 @login_required
+
+
 def candidater_projet(request, id_projet):
     try:
         etudiant = request.user.etudiant
@@ -170,26 +212,43 @@ def candidater_projet(request, id_projet):
         form = CandidatureForm(request.POST)
 
         if form.is_valid():
-            candidature = form.save(commit=False)
-            candidature.id_projet = projet
-            candidature.id_etudiant = etudiant
-            candidature.date_candidature = timezone.now()
-            candidature.statut_candidature = "EN_ATTENTE"
-            candidature.save()
+            with transaction.atomic():
+                # Sérialiser les candidatures vers un même projet et revérifier
+                # son état avant l'insertion (double clic / requêtes simultanées).
+                projet = Projet.objects.select_for_update().get(pk=projet.pk)
+                if projet.statut != "RECRUTEMENT":
+                    messages.error(
+                        request,
+                        "Ce projet n'accepte plus de candidatures.",
+                    )
+                    return redirect("detail_projet", id_projet=id_projet)
 
-            Notification.objects.create(
-                type_notification="NOUVELLE_CANDIDATURE",
-                contenu=(
-                    f"{etudiant.prenom} {etudiant.nom} "
-                    f"a candidaté à votre projet « {projet.titre} »."
-                ),
-                date_creation=timezone.now(),
-                date_lecture=None,
-                id_etudiant=projet.id_etudiant,
-            )
+                if Candidature.objects.filter(
+                    id_projet=projet,
+                    id_etudiant=etudiant,
+                ).exists():
+                    messages.warning(request, "Vous avez déjà candidaté à ce projet.")
+                    return redirect("detail_projet", id_projet=id_projet)
+
+                candidature = form.save(commit=False)
+                candidature.id_projet = projet
+                candidature.id_etudiant = etudiant
+                candidature.date_candidature = timezone.now()
+                candidature.statut_candidature = "EN_ATTENTE"
+                candidature.save()
+
+                Notification.objects.create(
+                    type_notification="NOUVELLE_CANDIDATURE",
+                    contenu=(
+                        f"{etudiant.prenom} {etudiant.nom} "
+                        f"a candidaté à votre projet « {projet.titre} »."
+                    ),
+                    date_creation=timezone.now(),
+                    date_lecture=None,
+                    id_etudiant=projet.id_etudiant,
+                )
 
             messages.success(request, "Votre candidature a été envoyée avec succès.")
-
             return redirect("detail_projet", id_projet=id_projet)
 
     else:
@@ -222,17 +281,21 @@ def creer_projet(request):
         if form.is_valid():
             competences = form.cleaned_data["competences_recherchees"]
 
-            projets_actifs = Projet.objects.filter(
-                id_etudiant=etudiant, statut__in=["RECRUTEMENT", "EN_COURS"]
-            ).count()
-
-            if projets_actifs >= 5:
-                messages.error(
-                    request, "Vous ne pouvez pas avoir plus de cinq projets actifs."
-                )
-                return redirect("liste_projets")
-
             with transaction.atomic():
+                # Verrouiller l'étudiant pour sérialiser les créations simultanées.
+                etudiant = Etudiant.objects.select_for_update().get(pk=etudiant.pk)
+                projets_actifs = Projet.objects.filter(
+                    id_etudiant=etudiant,
+                    statut__in=["RECRUTEMENT", "EN_COURS"],
+                ).count()
+
+                if projets_actifs >= 5:
+                    messages.error(
+                        request,
+                        "Vous ne pouvez pas avoir plus de cinq projets actifs.",
+                    )
+                    return redirect("liste_projets")
+
                 equipe = Equipe.objects.create(
                     date_creation=timezone.now(), statut_equipe="ACTIVE"
                 )
@@ -378,8 +441,39 @@ def traiter_candidature(request, id_candidature, decision):
         )
 
     with transaction.atomic():
+        # Le verrou sur l'équipe empêche deux acceptations simultanées
+        # de lire la même capacité disponible.
+        equipe = Equipe.objects.select_for_update().get(
+            pk=projet.id_equipe_id
+        )
+        projet = Projet.objects.select_for_update().get(pk=projet.pk)
+        candidature = Candidature.objects.select_for_update().select_related(
+            "id_etudiant"
+        ).get(pk=candidature.pk)
+
+        if candidature.statut_candidature != "EN_ATTENTE":
+            messages.warning(request, "Cette candidature a déjà été traitée.")
+            return redirect("liste_candidatures", id_projet=projet.id_projet)
+
+        if projet.statut != "RECRUTEMENT":
+            messages.error(request, "Ce projet n'accepte plus de candidatures.")
+            return redirect("liste_candidatures", id_projet=projet.id_projet)
+
+        est_responsable = Participer.objects.filter(
+            id_equipe=equipe,
+            id_etudiant=etudiant,
+            statut_participation="ACTIF",
+            role_membre="RESPONSABLE",
+        ).exists()
+        if not est_responsable:
+            messages.error(
+                request,
+                "Seul le responsable actuel peut traiter les candidatures.",
+            )
+            return redirect("detail_projet", id_projet=projet.id_projet)
+
         if decision == "accepter":
-            if candidature.id_etudiant.statut_compte != "ACTIF":
+            if candidature.id_etudiant is None or candidature.id_etudiant.statut_compte != "ACTIF":
                 messages.error(
                     request,
                     "Impossible d'accepter : le compte de cet étudiant n'est pas actif.",
@@ -388,8 +482,6 @@ def traiter_candidature(request, id_candidature, decision):
                     "liste_candidatures",
                     id_projet=projet.id_projet,
                 )
-            equipe = projet.id_equipe
-
             participation_existante = Participer.objects.filter(
                 id_etudiant=candidature.id_etudiant,
                 id_equipe=equipe,

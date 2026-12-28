@@ -17,6 +17,7 @@ staticfiles/
 # Variables sensibles
 .env
 .env.*
+!.env.example
 
 # VS Code
 .vscode/

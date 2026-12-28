@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h1>Réactiver mon compte</h1>
+    <p>Si votre compte a été désactivé pour inactivité, vous pouvez recevoir un lien de vérification à l'adresse e-mail associée.</p>
+    <form method="post">
+        {% csrf_token %}
+        <label for="email">Adresse e-mail</label>
+        <input type="email" id="email" name="email" maxlength="254" required autocomplete="email">
+        <button type="submit">Recevoir le lien de réactivation</button>
+    </form>
+    <p><a href="{% url 'connexion_etudiant' %}">Retour à la connexion</a></p>
+</div>
+{% endblock %}

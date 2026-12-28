@@ -1,11 +1,16 @@
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth import logout
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib import messages
 from django.utils import timezone
 from django.db import transaction
 from django.views.decorators.http import require_POST
+from functools import wraps
 
-from accounts.models import Etudiant, Maitriser, Administrateur, Competence
+from accounts.models import (
+    Etudiant, Maitriser, Administrateur, Competence,
+    AvoirInteret, Rechercher, CreneauDisponibilite,
+)
 from .forms import (
     MaitriserForm,
     ModifierMaitriseForm,
@@ -16,13 +21,44 @@ from matching.models import PropositionCompetence, Classer
 from core.models import Notification
 
 
-@login_required
+def etudiant_actif_requis(view_func):
+    """Réserve les pages de profils aux étudiants dont le compte est actif."""
+    @wraps(view_func)
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if getattr(request.user, "type_compte", None) != "ETUDIANT":
+            messages.error(
+                request,
+                "Cette fonctionnalité est réservée aux étudiants dont le compte est validé.",
+            )
+            return redirect("connexion_etudiant")
+
+        etudiant = Etudiant.objects.filter(
+            id_utilisateur=request.user,
+            statut_compte="ACTIF",
+        ).first()
+
+        if etudiant is None:
+            # Ferme la session d'un étudiant suspendu/désactivé avant
+            # de le rediriger vers la connexion. Sinon, la vue de connexion
+            # le renverrait immédiatement vers le tableau de bord.
+            if getattr(request.user, "type_compte", None) == "ETUDIANT":
+                logout(request)
+            messages.error(
+                request,
+                "Votre compte étudiant doit être actif pour accéder à cette fonctionnalité.",
+            )
+            return redirect("connexion_etudiant")
+
+        request.etudiant = etudiant
+        return view_func(request, *args, **kwargs)
+
+    return wrapper
+
+
+@etudiant_actif_requis
 def mon_profil(request):
-    try:
-        etudiant = request.user.etudiant
-    except Etudiant.DoesNotExist:
-        messages.error(request, "Cette page est réservée aux étudiants.")
-        return redirect("accueil")
+    etudiant = request.etudiant
 
     context = {
         "etudiant": etudiant,
@@ -31,13 +67,9 @@ def mon_profil(request):
     return render(request, "matching/mon_profil.html", context)
 
 
-@login_required
+@etudiant_actif_requis
 def profil_etudiant(request, id_etudiant):
-    try:
-        etudiant_connecte = request.user.etudiant
-    except Etudiant.DoesNotExist:
-        messages.error(request, "Cette page est réservée aux étudiants.")
-        return redirect("accueil")
+    etudiant_connecte = request.etudiant
 
     etudiant = get_object_or_404(
         Etudiant.objects.select_related("id_programme", "id_niveau"),
@@ -48,18 +80,26 @@ def profil_etudiant(request, id_etudiant):
     if etudiant == etudiant_connecte:
         return redirect("mon_profil")
 
-    competences = Maitriser.objects.filter(id_etudiant=etudiant).select_related(
-        "id_competence"
-    )
+    competences = Maitriser.objects.filter(id_etudiant=etudiant).select_related("id_competence")
+    afficher_interets = etudiant.afficher_centres_interet
+    afficher_disponibilites = etudiant.afficher_disponibilites
+    afficher_competences_recherchees = etudiant.afficher_competences_recherchees
 
-    return render(
-        request,
-        "matching/profil_etudiant.html",
-        {
-            "etudiant": etudiant,
-            "competences": competences,
-        },
-    )
+    centres_interet = (AvoirInteret.objects.filter(id_etudiant=etudiant).select_related("id_centre_interet") if afficher_interets else AvoirInteret.objects.none())
+    disponibilites = (CreneauDisponibilite.objects.filter(id_etudiant=etudiant).order_by("jour", "heure_debut") if afficher_disponibilites else CreneauDisponibilite.objects.none())
+    competences_recherchees = (Rechercher.objects.filter(id_etudiant=etudiant).select_related("id_competence") if afficher_competences_recherchees else Rechercher.objects.none())
+
+    return render(request, "matching/profil_etudiant.html", {
+        "etudiant": etudiant,
+        "competences": competences,
+        "afficher_photo": etudiant.afficher_photo_profil and bool(etudiant.photo_profil),
+        "afficher_interets": afficher_interets,
+        "centres_interet": centres_interet,
+        "afficher_disponibilites": afficher_disponibilites,
+        "disponibilites": disponibilites,
+        "afficher_competences_recherchees": afficher_competences_recherchees,
+        "competences_recherchees": competences_recherchees,
+    })
 
 
 @login_required
@@ -332,13 +372,9 @@ def refuser_proposition_competence(request, id_proposition):
     return redirect("gerer_propositions_competences")
 
 
-@login_required
+@etudiant_actif_requis
 def signaler_etudiant(request, id_etudiant):
-    try:
-        etudiant_connecte = request.user.etudiant
-    except Etudiant.DoesNotExist:
-        messages.error(request, "Cette page est réservée aux étudiants.")
-        return redirect("accueil")
+    etudiant_connecte = request.etudiant
 
     etudiant_cible = get_object_or_404(
         Etudiant,
@@ -381,4 +417,74 @@ def signaler_etudiant(request, id_etudiant):
         request,
         "matching/signaler_etudiant.html",
         {"etudiant": etudiant_cible},
+    )
+
+
+@etudiant_actif_requis
+def rechercher_etudiants(request):
+    """Annuaire des étudiants actifs avec filtres combinables et visibilité respectée."""
+    from django.db.models import Prefetch, Q
+    from accounts.models import Programme, Niveau, Competence
+
+    recherche = request.GET.get("q", "").strip()
+    programme_id = request.GET.get("programme", "").strip()
+    niveau_id = request.GET.get("niveau", "").strip()
+    competence_id = request.GET.get("competence", "").strip()
+    competence_recherchee_id = request.GET.get("competence_recherchee", "").strip()
+
+    # Les compétences maîtrisées sont visibles par défaut dans le cahier des charges.
+    # Les compétences recherchées ne sont consultables que si leur affichage est activé.
+    competences_maitrisees = Maitriser.objects.select_related("id_competence")
+    competences_recherchees_visibles = Rechercher.objects.select_related("id_competence")
+
+    etudiants = (
+        Etudiant.objects.filter(statut_compte="ACTIF")
+        .exclude(id_etudiant=request.etudiant.id_etudiant)
+        .select_related("id_programme", "id_niveau")
+        .prefetch_related(
+            Prefetch("maitriser_set", queryset=competences_maitrisees, to_attr="competences_maitrisees_visibles"),
+            Prefetch("rechercher_set", queryset=competences_recherchees_visibles, to_attr="toutes_competences_recherchees"),
+        )
+        .order_by("nom", "prenom")
+    )
+
+    if recherche:
+        etudiants = etudiants.filter(
+            Q(nom__icontains=recherche)
+            | Q(prenom__icontains=recherche)
+            | Q(id_programme__libelle_programme__icontains=recherche)
+            | Q(id_niveau__libelle_niveau__icontains=recherche)
+            | Q(maitriser__id_competence__libelle__icontains=recherche)
+            | Q(
+                rechercher__id_competence__libelle__icontains=recherche,
+                afficher_competences_recherchees=True,
+            )
+        )
+
+    if programme_id.isdigit():
+        etudiants = etudiants.filter(id_programme_id=int(programme_id))
+    if niveau_id.isdigit():
+        etudiants = etudiants.filter(id_niveau_id=int(niveau_id))
+    if competence_id.isdigit():
+        etudiants = etudiants.filter(maitriser__id_competence_id=int(competence_id))
+    if competence_recherchee_id.isdigit():
+        etudiants = etudiants.filter(
+            rechercher__id_competence_id=int(competence_recherchee_id),
+            afficher_competences_recherchees=True,
+        )
+
+    return render(
+        request,
+        "matching/rechercher_etudiants.html",
+        {
+            "etudiants": etudiants.distinct(),
+            "recherche": recherche,
+            "programme_selectionne": programme_id,
+            "niveau_selectionne": niveau_id,
+            "competence_selectionnee": competence_id,
+            "competence_recherchee_selectionnee": competence_recherchee_id,
+            "programmes": Programme.objects.order_by("libelle_programme"),
+            "niveaux": Niveau.objects.order_by("libelle_niveau"),
+            "competences": Competence.objects.order_by("libelle"),
+        },
     )

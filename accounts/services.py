@@ -179,6 +179,49 @@ def generer_jeton_confirmation_activite(utilisateur):
     )
 
 
+
+
+# ==========================================================
+# 6. RÉACTIVATION APRÈS INACTIVITÉ
+# ==========================================================
+
+def generer_jeton_reactivation_inactivite(utilisateur):
+    """Génère un jeton signé lié au compte et à sa notification d'inactivité."""
+    if not utilisateur.date_notification_inactivite:
+        raise ValueError("Aucune désactivation pour inactivité n'est enregistrée.")
+
+    return signing.dumps(
+        {
+            "utilisateur_id": utilisateur.pk,
+            "date_notification": int(utilisateur.date_notification_inactivite.timestamp()),
+        },
+        salt="campusconnect.reactivation_inactivite",
+    )
+
+
+def envoyer_email_reactivation_inactivite(utilisateur, lien_confirmation):
+    """Envoie le lien de réactivation à l'adresse enregistrée du compte."""
+    try:
+        etudiant = utilisateur.etudiant
+    except ObjectDoesNotExist:
+        return False
+
+    return send_mail(
+        subject="CampusConnect - Réactivation de votre compte",
+        message=(
+            f"Bonjour {etudiant.prenom} {etudiant.nom},\n\n"
+            "Votre compte a été désactivé à la suite d'une longue période d'inactivité.\n\n"
+            "Pour demander sa réactivation, confirmez votre adresse e-mail en ouvrant ce lien :\n\n"
+            f"{lien_confirmation}\n\n"
+            "Ce lien est valable pendant 7 jours. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.\n\n"
+            "L'équipe CampusConnect"
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[utilisateur.email],
+        fail_silently=False,
+    )
+
+
 # ==========================================================
 # 5. SUPPRESSION DES PHOTOS DE CARTES ÉTUDIANTES
 # ==========================================================
