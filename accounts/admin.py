@@ -11,6 +11,8 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from .models import (
     Utilisateur,
+    StructureUniversitaire,
+    Filiere,
     Programme,
     Niveau,
     Etudiant,
@@ -121,8 +123,45 @@ class UtilisateurAdmin(UserAdmin):
     form = UtilisateurChangeForm
 
 
-admin.site.register(Programme)
-admin.site.register(Niveau)
+@admin.register(StructureUniversitaire)
+class StructureUniversitaireAdmin(admin.ModelAdmin):
+    list_display = ("nom", "sigle")
+    search_fields = ("nom", "sigle")
+    ordering = ("nom",)
+
+
+@admin.register(Filiere)
+class FiliereAdmin(admin.ModelAdmin):
+    list_display = ("nom", "structure")
+    list_filter = ("structure",)
+    search_fields = ("nom", "structure__nom", "structure__sigle")
+    autocomplete_fields = ("structure",)
+    ordering = ("structure__nom", "nom")
+
+
+@admin.register(Programme)
+class ProgrammeAdmin(admin.ModelAdmin):
+    list_display = ("libelle_programme", "filiere")
+    list_filter = ("filiere__structure", "filiere")
+    search_fields = (
+        "libelle_programme",
+        "description",
+        "filiere__nom",
+        "filiere__structure__nom",
+        "filiere__structure__sigle",
+    )
+    autocomplete_fields = ("filiere",)
+    filter_horizontal = ("niveaux",)
+    ordering = ("libelle_programme",)
+
+
+@admin.register(Niveau)
+class NiveauAdmin(admin.ModelAdmin):
+    list_display = ("libelle_niveau",)
+    search_fields = ("libelle_niveau",)
+    ordering = ("libelle_niveau",)
+
+
 admin.site.register(Etudiant)
 admin.site.register(Administrateur)
 

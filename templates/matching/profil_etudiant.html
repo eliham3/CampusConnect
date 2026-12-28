@@ -24,6 +24,7 @@
                 <span class="student-profile-eyebrow">PROFIL ÉTUDIANT</span>
                 <h1>{{ etudiant.prenom }} {{ etudiant.nom }}</h1>
                 <p>{{ etudiant.id_programme.libelle_programme }}</p>
+                {% if etudiant.id_programme.filiere %}<p>{{ etudiant.id_programme.filiere.nom }}{% if etudiant.id_programme.filiere.structure.sigle %} · {{ etudiant.id_programme.filiere.structure.sigle }}{% else %} · {{ etudiant.id_programme.filiere.structure.nom }}{% endif %}</p>{% endif %}
                 <span class="student-profile-status"><span></span>Étudiant actif</span>
             </div>
         </div>
@@ -43,6 +44,10 @@
                 <div><h2>Informations académiques</h2><p>Le parcours universitaire de cet étudiant.</p></div>
             </div>
             <div class="student-academic-grid">
+                {% if etudiant.id_programme.filiere %}
+                <div class="student-academic-item"><span>STRUCTURE UNIVERSITAIRE</span><strong>{{ etudiant.id_programme.filiere.structure }}</strong></div>
+                <div class="student-academic-item"><span>FILIÈRE</span><strong>{{ etudiant.id_programme.filiere.nom }}</strong></div>
+                {% endif %}
                 <div class="student-academic-item"><span>PROGRAMME</span><strong>{{ etudiant.id_programme.libelle_programme }}</strong></div>
                 <div class="student-academic-item"><span>NIVEAU D'ÉTUDES</span><strong>{{ etudiant.id_niveau.libelle_niveau }}</strong></div>
             </div>

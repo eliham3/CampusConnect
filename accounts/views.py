@@ -335,6 +335,8 @@ def mon_profil(request):
                 with transaction.atomic():
                     etudiant.nom = form.cleaned_data["nom"]
                     etudiant.prenom = form.cleaned_data["prenom"]
+                    etudiant.id_programme = form.cleaned_data["programme"]
+                    etudiant.id_niveau = form.cleaned_data["niveau"]
 
                     etudiant.afficher_photo_profil = form.cleaned_data[
                         "afficher_photo_profil"

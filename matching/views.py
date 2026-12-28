@@ -72,7 +72,10 @@ def profil_etudiant(request, id_etudiant):
     etudiant_connecte = request.etudiant
 
     etudiant = get_object_or_404(
-        Etudiant.objects.select_related("id_programme", "id_niveau"),
+        Etudiant.objects.select_related(
+            "id_programme", "id_niveau",
+            "id_programme__filiere", "id_programme__filiere__structure",
+        ),
         id_etudiant=id_etudiant,
         statut_compte="ACTIF",
     )
@@ -422,25 +425,28 @@ def signaler_etudiant(request, id_etudiant):
 
 @etudiant_actif_requis
 def rechercher_etudiants(request):
-    """Annuaire des étudiants actifs avec filtres combinables et visibilité respectée."""
+    """Annuaire des étudiants actifs avec filtres académiques combinables."""
     from django.db.models import Prefetch, Q
-    from accounts.models import Programme, Niveau, Competence
+    from accounts.models import Programme, Niveau, Competence, Filiere, StructureUniversitaire
 
     recherche = request.GET.get("q", "").strip()
+    structure_id = request.GET.get("structure", "").strip()
+    filiere_id = request.GET.get("filiere", "").strip()
     programme_id = request.GET.get("programme", "").strip()
     niveau_id = request.GET.get("niveau", "").strip()
     competence_id = request.GET.get("competence", "").strip()
     competence_recherchee_id = request.GET.get("competence_recherchee", "").strip()
 
-    # Les compétences maîtrisées sont visibles par défaut dans le cahier des charges.
-    # Les compétences recherchées ne sont consultables que si leur affichage est activé.
     competences_maitrisees = Maitriser.objects.select_related("id_competence")
     competences_recherchees_visibles = Rechercher.objects.select_related("id_competence")
 
     etudiants = (
         Etudiant.objects.filter(statut_compte="ACTIF")
         .exclude(id_etudiant=request.etudiant.id_etudiant)
-        .select_related("id_programme", "id_niveau")
+        .select_related(
+            "id_programme", "id_niveau",
+            "id_programme__filiere", "id_programme__filiere__structure",
+        )
         .prefetch_related(
             Prefetch("maitriser_set", queryset=competences_maitrisees, to_attr="competences_maitrisees_visibles"),
             Prefetch("rechercher_set", queryset=competences_recherchees_visibles, to_attr="toutes_competences_recherchees"),
@@ -453,14 +459,17 @@ def rechercher_etudiants(request):
             Q(nom__icontains=recherche)
             | Q(prenom__icontains=recherche)
             | Q(id_programme__libelle_programme__icontains=recherche)
+            | Q(id_programme__filiere__nom__icontains=recherche)
+            | Q(id_programme__filiere__structure__nom__icontains=recherche)
             | Q(id_niveau__libelle_niveau__icontains=recherche)
             | Q(maitriser__id_competence__libelle__icontains=recherche)
-            | Q(
-                rechercher__id_competence__libelle__icontains=recherche,
-                afficher_competences_recherchees=True,
-            )
+            | Q(rechercher__id_competence__libelle__icontains=recherche, afficher_competences_recherchees=True)
         )
 
+    if structure_id.isdigit():
+        etudiants = etudiants.filter(id_programme__filiere__structure_id=int(structure_id))
+    if filiere_id.isdigit():
+        etudiants = etudiants.filter(id_programme__filiere_id=int(filiere_id))
     if programme_id.isdigit():
         etudiants = etudiants.filter(id_programme_id=int(programme_id))
     if niveau_id.isdigit():
@@ -473,17 +482,31 @@ def rechercher_etudiants(request):
             afficher_competences_recherchees=True,
         )
 
+    structures = StructureUniversitaire.objects.order_by("nom")
+    filieres = Filiere.objects.select_related("structure").order_by("nom")
+    programmes = Programme.objects.select_related("filiere", "filiere__structure").order_by("libelle_programme")
+
+    if structure_id.isdigit():
+        filieres = filieres.filter(structure_id=int(structure_id))
+        programmes = programmes.filter(filiere__structure_id=int(structure_id))
+    if filiere_id.isdigit():
+        programmes = programmes.filter(filiere_id=int(filiere_id))
+
     return render(
         request,
         "matching/rechercher_etudiants.html",
         {
             "etudiants": etudiants.distinct(),
             "recherche": recherche,
+            "structure_selectionnee": structure_id,
+            "filiere_selectionnee": filiere_id,
             "programme_selectionne": programme_id,
             "niveau_selectionne": niveau_id,
             "competence_selectionnee": competence_id,
             "competence_recherchee_selectionnee": competence_recherchee_id,
-            "programmes": Programme.objects.order_by("libelle_programme"),
+            "structures": structures,
+            "filieres": filieres,
+            "programmes": programmes,
             "niveaux": Niveau.objects.order_by("libelle_niveau"),
             "competences": Competence.objects.order_by("libelle"),
         },

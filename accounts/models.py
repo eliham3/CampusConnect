@@ -87,6 +87,50 @@ class Utilisateur(AbstractBaseUser, PermissionsMixin):
         return self.email
 
 
+class StructureUniversitaire(models.Model):
+    """UFR ou structure de formation de l'université."""
+
+    nom = models.CharField(max_length=150, unique=True)
+    sigle = models.CharField(max_length=20, null=True, blank=True, unique=True)
+    description = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "structure_universitaire"
+        ordering = ["nom"]
+        verbose_name = "Structure universitaire"
+        verbose_name_plural = "Structures universitaires"
+
+    def __str__(self):
+        return f"{self.sigle} - {self.nom}" if self.sigle else self.nom
+
+
+class Filiere(models.Model):
+    """Filière rattachée à une UFR ou structure universitaire."""
+
+    structure = models.ForeignKey(
+        StructureUniversitaire,
+        on_delete=models.PROTECT,
+        related_name="filieres",
+    )
+    nom = models.CharField(max_length=150)
+    description = models.TextField(blank=True)
+
+    class Meta:
+        db_table = "filiere"
+        ordering = ["nom"]
+        verbose_name = "Filière"
+        verbose_name_plural = "Filières"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["structure", "nom"],
+                name="unique_filiere_par_structure",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.nom} ({self.structure.sigle or self.structure.nom})"
+
+
 class Programme(models.Model):
 
     id_programme = models.BigAutoField(primary_key=True, db_column="id_programme")
@@ -94,6 +138,19 @@ class Programme(models.Model):
     libelle_programme = models.CharField(max_length=150)
 
     description = models.TextField(null=True, blank=True)
+
+    filiere = models.ForeignKey(
+        Filiere,
+        on_delete=models.PROTECT,
+        related_name="programmes",
+        null=True,
+        blank=True,
+    )
+    niveaux = models.ManyToManyField(
+        "Niveau",
+        blank=True,
+        related_name="programmes",
+    )
 
     class Meta:
         db_table = "programme"

@@ -11,6 +11,8 @@ from .models import (
     Etudiant,
     Programme,
     Niveau,
+    StructureUniversitaire,
+    Filiere,
     DemandeInscription,
     CentreInteret,
     Competence,
@@ -21,10 +23,76 @@ from .models import (
     DemandeModificationMatricule,
 )
 
+
+class CatalogueSelect(forms.Select):
+    """Ajoute les relations nécessaires au filtrage progressif côté navigateur."""
+
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        instance = getattr(value, "instance", None)
+        if instance is not None:
+            if isinstance(instance, Filiere):
+                option["attrs"]["data-structure"] = str(instance.structure_id)
+            elif isinstance(instance, Programme):
+                option["attrs"]["data-filiere"] = str(instance.filiere_id or "")
+                option["attrs"]["data-niveaux"] = ",".join(
+                    str(pk) for pk in instance.niveaux.values_list("pk", flat=True)
+                )
+            elif isinstance(instance, Niveau):
+                option["attrs"]["data-niveau"] = str(instance.pk)
+        return option
+
+
+def configurer_champs_catalogue(form, etudiant=None):
+    """Configure les listes et contrôle la cohérence des choix académiques."""
+    form.fields["structure"] = forms.ModelChoiceField(
+        label="UFR / Structure", queryset=StructureUniversitaire.objects.all(),
+        widget=CatalogueSelect(attrs={"data-catalogue": "structure"}),
+    )
+    form.fields["filiere"] = forms.ModelChoiceField(
+        label="Filière", queryset=Filiere.objects.select_related("structure").all(),
+        widget=CatalogueSelect(attrs={"data-catalogue": "filiere"}),
+    )
+    form.fields["programme"] = forms.ModelChoiceField(
+        label="Programme / Parcours", queryset=Programme.objects.select_related("filiere").prefetch_related("niveaux").all(),
+        widget=CatalogueSelect(attrs={"data-catalogue": "programme"}),
+    )
+    form.fields["niveau"] = forms.ModelChoiceField(
+        label="Niveau d'études", queryset=Niveau.objects.all(),
+        widget=CatalogueSelect(attrs={"data-catalogue": "niveau"}),
+    )
+    if etudiant:
+        programme = etudiant.id_programme
+        filiere = programme.filiere
+        form.initial.setdefault("programme", programme.pk)
+        form.initial.setdefault("niveau", etudiant.id_niveau_id)
+        if filiere:
+            form.initial.setdefault("filiere", filiere.pk)
+            form.initial.setdefault("structure", filiere.structure_id)
+
+    def verifier_catalogue(cleaned_data):
+        structure = cleaned_data.get("structure")
+        filiere = cleaned_data.get("filiere")
+        programme = cleaned_data.get("programme")
+        niveau = cleaned_data.get("niveau")
+        if not all((structure, filiere, programme, niveau)):
+            return
+        if filiere.structure_id != structure.pk:
+            form.add_error("filiere", "Cette filière ne dépend pas de la structure sélectionnée.")
+        if programme.filiere_id != filiere.pk:
+            form.add_error("programme", "Ce programme ne correspond pas à la filière sélectionnée.")
+        niveaux_autorises = list(programme.niveaux.values_list("pk", flat=True))
+        # Compatibilité : un programme sans niveaux configurés reste utilisable.
+        if niveaux_autorises and niveau.pk not in niveaux_autorises:
+            form.add_error("niveau", "Ce niveau n'est pas autorisé pour le programme sélectionné.")
+    form.verifier_catalogue = verifier_catalogue
+
+
 class InscriptionEtudiantForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.etudiant_existant = None
+        configurer_champs_catalogue(self)
 
     # Informations du compte
     email = forms.EmailField(label="Adresse email", max_length=254)
@@ -47,13 +115,6 @@ class InscriptionEtudiantForm(forms.Form):
     photo_carte_etudiant = forms.FileField(label="Photo de la carte étudiante")
 
     # Informations universitaires
-    programme = forms.ModelChoiceField(
-        label="Programme d'études", queryset=Programme.objects.all()
-    )
-
-    niveau = forms.ModelChoiceField(
-        label="Niveau d'études", queryset=Niveau.objects.all()
-    )
 
     # Acceptation des conditions
     acceptation_cgu = forms.BooleanField(
@@ -182,6 +243,7 @@ class InscriptionEtudiantForm(forms.Form):
                         else:
                             self.etudiant_existant = etudiant
 
+        self.verifier_catalogue(cleaned_data)
         return cleaned_data
 
 
@@ -241,6 +303,7 @@ class ProfilEtudiantForm(forms.Form):
         super().__init__(*args, **kwargs)
 
         self.etudiant = etudiant
+        configurer_champs_catalogue(self, etudiant=etudiant)
 
         if etudiant:
             for champ in [
@@ -252,6 +315,11 @@ class ProfilEtudiantForm(forms.Form):
                 "afficher_competences_recherchees",
             ]:
                 self.fields[champ].initial = getattr(etudiant, champ)
+
+    def clean(self):
+        cleaned_data = super().clean()
+        self.verifier_catalogue(cleaned_data)
+        return cleaned_data
 
     def clean_photo_profil(self):
         photo = self.cleaned_data.get("photo_profil")

@@ -71,7 +71,28 @@
         <section class="profile-card edit-profile-card">
             <div class="profile-card-heading">
                 <div>
-                    <span class="profile-card-label">02 — PHOTO</span>
+                    <span class="profile-card-label">02 — PARCOURS</span>
+                    <h3>Informations universitaires</h3>
+                </div>
+                <span class="profile-card-icon">⌂</span>
+            </div>
+            <div class="profile-form-grid">
+                {% for field in form %}
+                    {% if field.name == "structure" or field.name == "filiere" or field.name == "programme" or field.name == "niveau" %}
+                        <div class="form-group">
+                            {{ field.label_tag }}
+                            {{ field }}
+                            {% for error in field.errors %}<small class="profile-field-error">{{ error }}</small>{% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="profile-card edit-profile-card">
+            <div class="profile-card-heading">
+                <div>
+                    <span class="profile-card-label">03 — PHOTO</span>
                     <h3>Photo de profil</h3>
                 </div>
                 <span class="profile-card-icon">◎</span>
@@ -127,4 +148,5 @@
 
     </form>
 </div>
+<script src="{% static 'js/catalogue-universitaire.js' %}"></script>
 {% endblock %}

@@ -12,6 +12,16 @@
     <form method="get" class="projects-filters" role="search" aria-label="Rechercher des étudiants">
         <label for="etudiants-q">Nom, prénom ou mot-clé</label>
         <input id="etudiants-q" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher...">
+        <label for="structure">Structure universitaire</label>
+        <select id="structure" name="structure">
+            <option value="">Toutes les structures</option>
+            {% for item in structures %}<option value="{{ item.id }}" {% if structure_selectionnee == item.id|stringformat:"s" %}selected{% endif %}>{{ item }}</option>{% endfor %}
+        </select>
+        <label for="filiere">Filière</label>
+        <select id="filiere" name="filiere">
+            <option value="">Toutes les filières</option>
+            {% for item in filieres %}<option value="{{ item.id }}" {% if filiere_selectionnee == item.id|stringformat:"s" %}selected{% endif %}>{{ item.nom }} — {{ item.structure.sigle|default:item.structure.nom }}</option>{% endfor %}
+        </select>
         <label for="programme">Programme</label>
         <select id="programme" name="programme">
             <option value="">Tous les programmes</option>
@@ -41,6 +51,7 @@
         {% for etudiant in etudiants %}
         <article class="project-card">
             <div class="project-card-top"><span class="project-category">{{ etudiant.id_programme.libelle_programme }}</span><span class="project-status status-progress">{{ etudiant.id_niveau.libelle_niveau }}</span></div>
+            {% if etudiant.id_programme.filiere %}<p class="project-card-description">{{ etudiant.id_programme.filiere.nom }}{% if etudiant.id_programme.filiere.structure.sigle %} · {{ etudiant.id_programme.filiere.structure.sigle }}{% else %} · {{ etudiant.id_programme.filiere.structure.nom }}{% endif %}</p>{% endif %}
             <h3>{{ etudiant.prenom }} {{ etudiant.nom }}</h3>
             {% if etudiant.competences_maitrisees_visibles %}
             <div class="project-card-description">
