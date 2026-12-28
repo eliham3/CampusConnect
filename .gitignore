@@ -5,6 +5,7 @@ __pycache__/
 
 # Environnements virtuels
 .venv/
+.venv312/
 venv/
 env/
 
