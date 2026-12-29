@@ -83,6 +83,28 @@ DB_ENGINE = os.getenv("DB_ENGINE", "mysql").strip().lower()
 if DB_ENGINE not in {"mysql", "mariadb"}:
     raise ValueError("CampusConnect utilise MariaDB : DB_ENGINE doit être mysql ou mariadb.")
 
+DB_ENGINE = os.getenv("DB_ENGINE", "mysql").strip().lower()
+
+if DB_ENGINE not in {"mysql", "mariadb"}:
+    raise ValueError(
+        "CampusConnect utilise MariaDB : "
+        "DB_ENGINE doit être mysql ou mariadb."
+    )
+
+DB_OPTIONS = {
+    "charset": "utf8mb4",
+}
+
+DB_SSL_CA = os.getenv("DB_SSL_CA")
+
+if DB_SSL_CA:
+    DB_OPTIONS.update({
+        "ssl_mode": "VERIFY_IDENTITY",
+        "ssl": {
+            "ca": DB_SSL_CA,
+        },
+    })
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.mysql",
@@ -91,7 +113,7 @@ DATABASES = {
         "PASSWORD": os.getenv("DB_PASSWORD", ""),
         "HOST": os.getenv("DB_HOST", "127.0.0.1"),
         "PORT": os.getenv("DB_PORT", "3306"),
-        "OPTIONS": {"charset": "utf8mb4"},
+        "OPTIONS": DB_OPTIONS,
         "CONN_MAX_AGE": int(os.getenv("DB_CONN_MAX_AGE", "60")),
         "CONN_HEALTH_CHECKS": True,
     }
