@@ -6,6 +6,7 @@ from django.utils import timezone
 from django.db import transaction
 from django.views.decorators.http import require_POST
 from functools import wraps
+from django.core.files.storage import default_storage
 
 from accounts.models import (
     Etudiant, Maitriser, Administrateur, Competence,
@@ -60,8 +61,14 @@ def etudiant_actif_requis(view_func):
 def mon_profil(request):
     etudiant = request.etudiant
 
+    photo_profil_url = None
+
+    if etudiant.afficher_photo_profil and etudiant.photo_profil:
+        photo_profil_url = default_storage.url(etudiant.photo_profil)
+
     context = {
         "etudiant": etudiant,
+        "photo_profil_url": photo_profil_url,
     }
 
     return render(request, "matching/mon_profil.html", context)
@@ -91,6 +98,10 @@ def profil_etudiant(request, id_etudiant):
     centres_interet = (AvoirInteret.objects.filter(id_etudiant=etudiant).select_related("id_centre_interet") if afficher_interets else AvoirInteret.objects.none())
     disponibilites = (CreneauDisponibilite.objects.filter(id_etudiant=etudiant).order_by("jour", "heure_debut") if afficher_disponibilites else CreneauDisponibilite.objects.none())
     competences_recherchees = (Rechercher.objects.filter(id_etudiant=etudiant).select_related("id_competence") if afficher_competences_recherchees else Rechercher.objects.none())
+    photo_profil_url = None
+
+    if etudiant.afficher_photo_profil and etudiant.photo_profil:
+        photo_profil_url = default_storage.url(etudiant.photo_profil)
 
     return render(request, "matching/profil_etudiant.html", {
         "etudiant": etudiant,
@@ -102,6 +113,7 @@ def profil_etudiant(request, id_etudiant):
         "disponibilites": disponibilites,
         "afficher_competences_recherchees": afficher_competences_recherchees,
         "competences_recherchees": competences_recherchees,
+        "photo_profil_url": photo_profil_url,
     })
 
 

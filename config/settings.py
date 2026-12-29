@@ -142,6 +142,7 @@ USE_TZ = True
 
 # Fichiers statiques et médias.
 STATIC_URL = "/static/"
+MEDIA_URL = "/media/"
 STATIC_ROOT = Path(os.getenv("STATIC_ROOT", str(BASE_DIR / "staticfiles")))
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STORAGES = {

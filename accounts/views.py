@@ -377,13 +377,20 @@ def mon_profil(request):
     else:
         form = ProfilEtudiantForm(etudiant=etudiant)
 
+    photo_profil_url = (
+        default_storage.url(etudiant.photo_profil)
+        if etudiant.photo_profil
+        else None
+    )
+
     return render(
         request,
         "accounts/mon_profil.html",
         {
             "form": form,
             "etudiant": etudiant,
-        },
+            "photo_profil_url": photo_profil_url,
+        }
     )
 
 

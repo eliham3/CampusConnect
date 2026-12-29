@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from django.contrib import messages
 from collections import defaultdict
+from django.core.files.storage import default_storage
 
 from core.models import Notification, FavoriEtudiant, FavoriProjet
 from accounts.models import Etudiant, Maitriser, Rechercher, AvoirInteret
@@ -91,9 +92,15 @@ def recommander_etudiants(etudiant):
         if candidat.id_niveau_id == etudiant.id_niveau_id:
             score += 5
 
+        photo_url = None
+
+        if candidat.afficher_photo_profil and candidat.photo_profil:
+            photo_url = default_storage.url(candidat.photo_profil)
+
         recommandations.append({
             "etudiant": candidat,
-            "score": round(score),
+        "score": round(score),
+        "photo_profil_url": photo_url,
         })
 
     # Classer les profils du meilleur score au plus faible.
@@ -244,6 +251,10 @@ def dashboard(request):
     recommandations = recommander_etudiants(etudiant)
     recommandations_projets = recommander_projets(etudiant)
 
+    photo_profil_url = None
+
+    if etudiant.afficher_photo_profil and etudiant.photo_profil:
+        photo_profil_url = default_storage.url(etudiant.photo_profil)
     return render(
         request,
         "core/dashboard.html",
@@ -258,6 +269,7 @@ def dashboard(request):
             "messages_recents": messages_recents,
             "recommandations": recommandations,
             "recommandations_projets": recommandations_projets,
+            "photo_profil_url": photo_profil_url,
         },
     )
 

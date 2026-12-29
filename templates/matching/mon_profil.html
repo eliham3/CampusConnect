@@ -12,17 +12,22 @@
         </div>
     </div>
 
+    <div class="profile-actions">
         <a href="{% url 'modifier_mon_profil' %}" class="profile-edit-button">
             Modifier mon profil
             <span>→</span>
         </a>
+
+        <a href="{% url 'demander_modification_matricule' %}" class="profile-edit-button">
+            Modifier mon matricule
+            <span>→</span>
+        </a>
     </div>
-</div>
 
     <section class="profile-hero">
         <div class="profile-avatar">
-            {% if etudiant.photo_profil %}
-                <img src="{{ etudiant.photo_profil }}" alt="Photo de profil">
+            {% if photo_profil_url %}
+                <img src="{{ photo_profil_url }}" alt="Photo de profil">
             {% else %}
                 <span>{{ etudiant.prenom|first|upper }}{{ etudiant.nom|first|upper }}</span>
             {% endif %}

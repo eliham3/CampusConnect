@@ -13,7 +13,7 @@
     <div class="student-profile-card">
         <div class="student-profile-header">
             {% if afficher_photo %}
-                <img class="student-profile-avatar" src="{{ etudiant.photo_profil }}" alt="Photo de {{ etudiant.prenom }} {{ etudiant.nom }}">
+                <img class="student-profile-avatar" src="{{ photo_profil_url }}" alt="Photo de {{ etudiant.prenom }} {{ etudiant.nom }}">
             {% else %}
                 <div class="student-profile-avatar">
                     {{ etudiant.prenom|first|upper }}{{ etudiant.nom|first|upper }}

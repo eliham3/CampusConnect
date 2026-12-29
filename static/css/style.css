@@ -3741,6 +3741,7 @@ select {
     font-family: var(--font-heading);
     font-size: 2rem;
     font-weight: 800;
+    overflow: hidden;
 }
 
 .student-profile-identity {
@@ -10716,4 +10717,472 @@ select {
     .nav-logout {
         width: 100%;
     }
+}
+
+.dashboard-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 76px;
+    height: 76px;
+    flex: 0 0 76px;
+    border-radius: 22px;
+    overflow: hidden;
+    background: #e5f3ef;
+    color: var(--secondary);
+    font-family: var(--font-heading);
+    font-size: 1.5rem;
+    font-weight: 800;
+}
+
+.dashboard-avatar img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    object-position: center;
+    border-radius: 22px;
+}
+
+.student-profile-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    border-radius: inherit;
+}
+
+.dashboard-avatar {
+    width: 76px;
+    height: 76px;
+    min-width: 76px;
+    min-height: 76px;
+    flex: 0 0 76px;
+    overflow: hidden;
+    border-radius: 22px;
+    position: relative;
+}
+
+.dashboard-avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: cover;
+    object-position: center;
+    border-radius: inherit;
+}
+
+/* Bouton de modification du profil */
+.profile-edit-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 10px;
+    background: #243B53;
+    color: #ffffff;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.profile-edit-button:hover {
+    background: #1b2f43;
+    color: #ffffff;
+    transform: translateY(-2px);
+}
+
+.profile-edit-button:focus-visible {
+    outline: 3px solid #2A9D8F;
+    outline-offset: 3px;
+}
+
+/* ==========================================
+   FORMULAIRE DE MODIFICATION DU MATRICULE
+========================================== */
+
+.form-page {
+    width: 100%;
+    min-height: 70vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 55px 20px;
+}
+
+.form-container {
+    width: 100%;
+    max-width: 650px;
+    padding: 35px;
+    background: #ffffff;
+    border: 1px solid #D9E0E5;
+    border-radius: 18px;
+    box-shadow: 0 8px 25px rgba(36, 59, 83, 0.06);
+}
+
+.form-container h1 {
+    color: #243B53;
+    font-family: var(--font-heading);
+    font-size: 1.8rem;
+    margin-bottom: 15px;
+}
+
+.form-container > p {
+    color: #52616B;
+    line-height: 1.7;
+    margin-bottom: 25px;
+}
+
+.form-container .message {
+    padding: 16px 18px;
+    margin-bottom: 22px;
+    border-radius: 10px;
+    line-height: 1.6;
+}
+
+.form-container .message.info {
+    background: #edf5f8;
+    border: 1px solid #c9dfe9;
+    color: #243B53;
+}
+
+.form-container .message.success {
+    background: #eaf6f1;
+    border: 1px solid #b9dfcf;
+    color: #236b52;
+}
+
+.form-container .message.error {
+    background: #fff0ed;
+    border: 1px solid #f3c5bb;
+    color: #a33d2d;
+}
+
+.form-container form button[type="submit"] {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    padding: 13px 24px;
+    background: #243B53;
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.form-container form button[type="submit"]:hover {
+    background: #2A9D8F;
+}
+
+.form-container > a {
+    display: inline-block;
+    margin-top: 22px;
+    color: #2A9D8F;
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.form-container > a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 600px) {
+    .form-page {
+        padding: 30px 14px;
+    }
+
+    .form-container {
+        padding: 23px 18px;
+        border-radius: 14px;
+    }
+
+    .form-container h1 {
+        font-size: 1.45rem;
+    }
+
+    .form-container form button[type="submit"] {
+        width: 100%;
+    }
+}
+
+/* Actions de la page Mon profil */
+.profile-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 25px;
+}
+
+@media (max-width: 600px) {
+    .profile-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .profile-actions .profile-edit-button {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* ========================================
+   PAGE MES NOTIFICATIONS
+======================================== */
+
+.notification-card {
+    padding: 22px 25px;
+    margin: 20px 0;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: 0 5px 18px rgba(36, 59, 83, 0.04);
+}
+
+.notification-card h3 {
+    margin: 0 0 8px;
+    font-size: 17px;
+}
+
+.notification-card p {
+    margin: 8px 0;
+    color: var(--muted);
+}
+
+.notification-card small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.notification-unread {
+    border-left: 4px solid var(--secondary);
+    background: #f0f8f6;
+}
+
+.notification-read-button {
+    margin-top: 12px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primary);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.notification-read-button:hover {
+    background: var(--secondary);
+    transform: translateY(-2px);
+}
+
+/* Créneaux de disponibilités */
+.availability-form-row {
+    padding: 22px;
+    margin-top: 18px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--background);
+}
+
+.availability-form-row + .availability-form-row {
+    margin-top: 14px;
+}
+
+@media (max-width: 600px) {
+    .availability-form-row {
+        padding: 15px;
+    }
+}
+
+/* ========================================
+   RECHERCHE DES ÉTUDIANTS
+======================================== */
+
+.projects-filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 18px;
+    padding: 24px;
+    margin: 25px 0 35px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 5px 18px rgba(36, 59, 83, 0.04);
+}
+
+.projects-filters label {
+    align-self: end;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.projects-filters input,
+.projects-filters select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--background);
+    color: var(--text);
+    font: inherit;
+}
+
+.projects-filters input:focus,
+.projects-filters select:focus {
+    outline: none;
+    border-color: var(--secondary);
+    box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.12);
+}
+
+.projects-filters button,
+.projects-filters a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.projects-filters button {
+    border: none;
+    background: var(--primary);
+    color: white;
+}
+
+.projects-filters button:hover {
+    background: var(--secondary);
+}
+
+.projects-filters a {
+    border: 1px solid var(--border);
+    color: var(--primary);
+    background: white;
+}
+
+.projects-filters a:hover {
+    background: var(--background);
+}
+
+@media (max-width: 650px) {
+    .projects-filters {
+        grid-template-columns: 1fr;
+        padding: 17px;
+    }
+}
+
+/* Messages d'erreur des formulaires de compte */
+.error-message {
+    display: block;
+    margin: 8px 0 14px;
+    padding: 12px 15px;
+    border: 1px solid #e5a3a3;
+    border-radius: 9px;
+    background: #fff1f1;
+    color: #a83232;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* Section des conversations */
+.conversations-section {
+    width: 100%;
+    margin-top: 28px;
+}
+
+.conversations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 22px;
+    align-items: stretch;
+}
+
+.conversation-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+}
+
+.conversation-card-footer {
+    margin-top: auto;
+}
+
+/* Formulaire de traitement des demandes reçues */
+.received-request-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    width: 100%;
+}
+
+.received-request-form select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+}
+
+.received-request-form select:focus {
+    outline: none;
+    border-color: var(--secondary);
+    box-shadow: 0 0 0 3px rgba(42, 157, 143, 0.12);
+}
+
+.received-request-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+@media (max-width: 600px) {
+    .received-request-actions {
+        flex-direction: column;
+    }
+
+    .received-request-actions button {
+        width: 100%;
+    }
+}
+
+/* Organisation du formulaire accompagnateur */
+.create-mentor-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+}
+
+.create-mentor-form .create-mentor-field {
+    width: 100%;
+}
+
+.create-mentor-form input,
+.create-mentor-form select,
+.create-mentor-form textarea {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
 }

@@ -86,7 +86,11 @@
     <!-- Informations du profil -->
     <section class="dashboard-profile-card">
         <div class="dashboard-avatar">
-            {{ etudiant.prenom|first|upper }}{{ etudiant.nom|first|upper }}
+            {% if photo_profil_url %}
+                <img src="{{ photo_profil_url }}" alt="Photo de profil">
+            {% else %}
+                {{ etudiant.prenom|first }}{{ etudiant.nom|first }}
+            {% endif %}
         </div>
 
         <div class="dashboard-profile-info">
@@ -127,6 +131,12 @@
                 <span>Valoriser mon savoir-faire</span>
             </a>
 
+            <a href="{% url 'mes_disponibilites' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">◷</span>
+                <strong>Mes disponibilités</strong>
+                <span>Indiquer tes créneaux libres pour échanger et collaborer avec les étudiants</span>
+            </a>
+
             <a href="{% url 'liste_projets' %}" class="dashboard-shortcut">
                 <span class="shortcut-icon">▦</span>
                 <strong>Explorer les projets</strong>
@@ -151,6 +161,48 @@
                 <span>Échanger avec les étudiants</span>
             </a>
 
+            <a href="{% url 'rechercher_etudiants' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">⌕</span>
+                <strong>Rechercher des étudiants</strong>
+                <span>Découvrir les autres profils</span>
+            </a>
+
+            <a href="{% url 'mes_favoris_etudiants' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">♡</span>
+                <strong>Mes étudiants favoris</strong>
+                <span>Retrouver les profils enregistrés</span>
+            </a>
+
+            <a href="{% url 'mes_favoris_projets' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">☆</span>
+                <strong>Mes projets favoris</strong>
+                <span>Retrouver les projets enregistrés</span>
+            </a>
+
+            <a href="{% url 'mentoring:creer_profil_accompagnement' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">＋</span>
+                <strong>Devenir accompagnateur</strong>
+                <span>Proposer ton aide aux étudiants</span>
+            </a>
+
+            <a href="{% url 'mentoring:mon_profil_accompagnement' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">◎</span>
+                <strong>Mon espace accompagnateur</strong>
+                <span>Gérer ton profil et tes disponibilités</span>
+            </a>
+
+            <a href="{% url 'mentoring:demandes_recues' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">▤</span>
+                <strong>Demandes reçues</strong>
+                <span>Gérer les demandes d'accompagnement</span>
+            </a>
+
+            <a href="{% url 'mentoring:mes_demandes_accompagnement' %}" class="dashboard-shortcut">
+                <span class="shortcut-icon">➤</span>
+                <strong>Demandes envoyées</strong>
+                <span>Suivre mes demandes d'accompagnement</span>
+            </a>
+
         </div>
     </section>
 
@@ -170,7 +222,14 @@
                 <article class="dashboard-item-card">
                     <div class="dashboard-item-top">
                         <div class="dashboard-avatar dashboard-avatar-small">
-                            {{ recommandation.etudiant.prenom|first|upper }}{{ recommandation.etudiant.nom|first|upper }}
+                            {% if recommandation.photo_profil_url %}
+                                <img
+                                    src="{{ recommandation.photo_profil_url }}"
+                                    alt="Photo de {{ recommandation.etudiant.prenom }}"
+                                >
+                            {% else %}
+                                {{ recommandation.etudiant.prenom|first|upper }}{{ recommandation.etudiant.nom|first|upper }}
+                            {% endif %}
                         </div>
                         <span class="dashboard-match">
                             {{ recommandation.score }} % de correspondance
